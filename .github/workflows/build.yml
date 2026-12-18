@@ -69,6 +69,13 @@ jobs:
           haxelib list
 
       - name: Compilar
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ludum.keystore"
+          sed -i "s|</project>|<certificate path=\"$RUNNER_TEMP/ludum.keystore\" password=\"$KS_PASS\" alias=\"ludum\" alias-password=\"$KS_PASS\" />\n</project>|" Project.xml
+          haxelib run lime build android -final -arm64
 
       - uses: actions/upload-artifact@v4
         with:
