@@ -57,8 +57,9 @@ class PlayState extends FlxState
         for (s in sections)
         {
             var count = 0;
-            for (n in s.sectionNotes)
-                if (Std.int(n[1]) < 4) count++;
+            if (s.mustHitSection == true)
+                for (n in s.sectionNotes)
+                    if (Std.int(n[1]) < 4) count++;
             sectionNoteCounts.push(count);
         }
 
@@ -97,11 +98,15 @@ class PlayState extends FlxState
         if (index >= sections.length) return;
         var sec = sections[index];
         var mustHit:Bool = sec.mustHitSection == true;
+        if (!mustHit) {
+            sectionRemaining = 0;
+            sectionHadNotes = false;
+            return;
+        }
         for (raw in sec.sectionNotes)
         {
             var lane = Std.int(raw[1]);
             if (lane >= 4) continue;
-            if (!mustHit) lane = (lane + 2) % 4;
             var note = new PlayNote(raw[0], lane);
             var laneWidth = 112;
             note.x = (FlxG.width - laneWidth * 4) / 2 + lane * laneWidth + 8;
