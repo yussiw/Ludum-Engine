@@ -226,6 +226,7 @@ class PlayState extends FlxState
         {
             target.hit = true;
             target.kill();
+            if (target.sustainBody != null) target.sustainBody.kill();
             bf.sing(lane);
             combo++;
             sectionRemaining--;
@@ -292,12 +293,14 @@ class PlayState extends FlxState
             if (!n.mustPress && songTime >= n.strumTime) {
                 n.hit = true;
                 n.kill();
+                if (n.sustainBody != null) n.sustainBody.kill();
                 if (dad != null) dad.sing(n.lane);
                 continue;
             }
             if (n.mustPress && n.y > FlxG.height)
             {
                 n.kill();
+                if (n.sustainBody != null) n.sustainBody.kill();
                 combo = 0;
                 sectionRemaining--;
                 if (sectionRemaining <= 0 && sectionHadNotes)
