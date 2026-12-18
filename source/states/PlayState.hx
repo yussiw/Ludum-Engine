@@ -3,6 +3,7 @@ package states;
 import flixel.FlxG;
 import flixel.FlxState;
 import flixel.FlxSprite;
+import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.tweens.FlxTween;
@@ -14,12 +15,17 @@ private class PlayNote extends FlxSprite
     public var lane:Int;
     public var hit:Bool = false;
 
-    public function new(time:Float, lane:Int)
+    public function new(time:Float, lane:Int, atlas:FlxAtlasFrames)
     {
         super();
         strumTime = time;
         this.lane = lane;
-        makeGraphic(54, 22, [FlxColor.CYAN, FlxColor.LIME, FlxColor.YELLOW, FlxColor.MAGENTA][lane]);
+        frames = atlas;
+        var prefixes = ["purple0000", "blue0000", "green0000", "red0000"];
+        animation.addByPrefix("scroll", prefixes[lane], 24, false);
+        animation.play("scroll");
+        setGraphicSize(56, 56);
+        updateHitbox();
     }
 }
 
@@ -46,11 +52,13 @@ class PlayState extends FlxState
     var sectionIndex:Int = 0;
     var sectionNoteCounts:Array<Int> = [];
     var mobileZones:Array<FlxSprite> = [];
+    var noteAtlas:FlxAtlasFrames;
 
     override public function create():Void
     {
         super.create();
         FlxG.camera.bgColor = FlxColor.BLACK;
+        noteAtlas = FlxAtlasFrames.fromSparrow("assets/images/default.png", "assets/images/default.xml");
 
         chart = Json.parse(openfl.utils.Assets.getText("assets/songs/" + SONG + "/charts/normal.json"));
         sections = chart.notes;
@@ -67,8 +75,14 @@ class PlayState extends FlxState
         var startX = (FlxG.width - laneWidth * 4) / 2;
         for (i in 0...4)
         {
-            var receptor = new FlxSprite(startX + i * laneWidth, 145);
-            receptor.makeGraphic(70, 18, 0xFF555555);
+            var receptor = new FlxSprite(startX + i * laneWidth, 125);
+            receptor.frames = noteAtlas;
+            var arrows = ["arrowLEFT0000", "arrowDOWN0000", "arrowUP0000", "arrowRIGHT0000"];
+            receptor.animation.addByPrefix("static", arrows[i], 24, false);
+            receptor.animation.play("static");
+            receptor.setGraphicSize(70, 70);
+            receptor.updateHitbox();
+            receptor.alpha = 0.65;
             add(receptor);
             receptors.push(receptor);
 
@@ -107,10 +121,10 @@ class PlayState extends FlxState
         {
             var lane = Std.int(raw[1]);
             if (lane >= 4) continue;
-            var note = new PlayNote(raw[0], lane);
+            var note = new PlayNote(raw[0], lane, noteAtlas);
             var laneWidth = 112;
-            note.x = (FlxG.width - laneWidth * 4) / 2 + lane * laneWidth + 8;
-            note.y = -40;
+            note.x = (FlxG.width - laneWidth * 4) / 2 + lane * laneWidth + 28;
+            note.y = -60;
             add(note);
             notes.push(note);
         }
@@ -176,7 +190,7 @@ class PlayState extends FlxState
         for (n in notes)
         {
             if (n == null || !n.exists || n.hit) continue;
-            n.y = 145 + (n.strumTime - songTime) * SPEED;
+            n.y = 195 + (n.strumTime - songTime) * SPEED;
             if (n.y > FlxG.height)
             {
                 n.kill();
