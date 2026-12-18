@@ -69,7 +69,7 @@ class TitleState extends FlxState
 
 			new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
 			{
-				FlxG.switchState(new MainMenuState());
+				FlxG.switchState(new PlayState());
 			});
 		}
 	}
