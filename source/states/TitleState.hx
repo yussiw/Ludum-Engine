@@ -7,6 +7,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
+import substates.TransitionSubState;
 
 class TitleState extends FlxState
 {
@@ -28,12 +29,22 @@ class TitleState extends FlxState
 	static inline var FLASH_DURATION:Float = 1;
 	static inline var SWITCH_DELAY:Float = 2;
 
+	/** a primeira abertura do jogo nao tem transicao de entrada (so quando volta de outra tela). */
+	static var booted:Bool = false;
+
 	var logoBl:FlxSprite;
 	var transitioning:Bool = false;
 
 	override public function create():Void
 	{
 		super.create();
+
+		// mods (Windows: mods/ ao lado do jogo; Android: .ludumDare47/mods na raiz)
+		Paths.initMods();
+
+		if (booted)
+			TransitionSubState.openIn(this);
+		booted = true;
 
 		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image(BG_IMAGE));
 		bg.scale.set(BG_SCALE, BG_SCALE);
@@ -69,7 +80,7 @@ class TitleState extends FlxState
 
 			new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
 			{
-				FlxG.switchState(new PlayState());
+				PlayState.startPlaylist(['bopeebo', 'fresh'], 'normal');
 			});
 		}
 	}

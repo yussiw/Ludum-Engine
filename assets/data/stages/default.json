@@ -35,5 +35,9 @@
  "gf": [
   370,
   130
- ]
+ ],
+ "podium": {
+  "offsetX": 0,
+  "offsetY": 0
+ }
 }
