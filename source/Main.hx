@@ -12,6 +12,9 @@ class Main extends Sprite
 		super();
 		FlxG.save.bind("ludum-engine");
 		Paths.init();
+		FlxG.signals.focusGained.add(function() {
+			if (!Paths.externalReady) Paths.init();
+		});
 		addChild(new FlxGame(1280, 720, TitleState, 60, 60, false, false));
 	}
 }
