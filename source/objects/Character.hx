@@ -115,6 +115,12 @@ class Character extends FlxAnimate
         } else playAnim(idle);
     }
 
+    public function danceIfIdle():Void
+    {
+        var current = animation.curAnim == null ? null : animation.curAnim.name;
+        if (current == null || !StringTools.startsWith(current, "sing")) dance();
+    }
+
     public function sing(lane:Int, miss:Bool = false):Void
     {
         if (swapSing && (lane == 0 || lane == 3)) lane = 3 - lane;
