@@ -53,7 +53,7 @@ class TitleState extends FlxState
 			ease: FlxEase.sineInOut
 		});
 
-		FlxG.sound.playMusic(Paths.music(FREAKY_MUSIC), 1);
+		FlxG.sound.playMusic(Paths.audio("music/" + FREAKY_MUSIC + ".ogg"), 1);
 	}
 
 	override public function update(elapsed:Float):Void
@@ -64,7 +64,7 @@ class TitleState extends FlxState
 		{
 			transitioning = true;
 
-			FlxG.sound.play(Paths.music(ENTER_SOUND));
+			FlxG.sound.play(Paths.audio("sounds/" + ENTER_SOUND + ".ogg"));
 			FlxG.camera.flash(FlxColor.WHITE, FLASH_DURATION);
 
 			new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
