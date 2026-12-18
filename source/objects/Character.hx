@@ -31,7 +31,7 @@ class Character extends FlxAnimate
         super(x, y);
         this.id = id;
         this.isPlayer = isPlayer;
-        var data = CharData.load(id);
+        var data = Paths.json("data/characters/" + id + ".json");
         if (data == null) data = CharData.load("bf");
         if (data == null) {
             trace('Dados do personagem não encontrados: $id');
