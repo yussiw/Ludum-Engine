@@ -25,7 +25,7 @@ jobs:
           haxelib list
 
       - name: Compilar
-        run: lime build windows -release
+        run: haxelib run lime build windows -release
 
       - uses: actions/upload-artifact@v4
         with:
@@ -42,10 +42,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
       - name: SDK do Android
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - uses: nttld/setup-ndk@v1
         id: ndk
@@ -62,14 +60,14 @@ jobs:
           haxelib install openfl --quiet
           haxelib install flixel --quiet
           haxelib run lime setup -alias -y
-          lime config ANDROID_SDK $ANDROID_HOME
-          lime config ANDROID_NDK_ROOT ${{ steps.ndk.outputs.ndk-path }}
-          lime config JAVA_HOME $JAVA_HOME
-          lime config ANDROID_SETUP true
+          haxelib run lime config ANDROID_SDK $ANDROID_HOME
+          haxelib run lime config ANDROID_NDK_ROOT ${{ steps.ndk.outputs.ndk-path }}
+          haxelib run lime config JAVA_HOME $JAVA_HOME
+          haxelib run lime config ANDROID_SETUP true
           haxelib list
 
       - name: Compilar
-        run: lime build android -final
+        run: haxelib run lime build android -final
 
       - uses: actions/upload-artifact@v4
         with:
