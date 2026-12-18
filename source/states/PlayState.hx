@@ -3,6 +3,8 @@ package states;
 import flixel.FlxG;
 import flixel.FlxState;
 import flixel.FlxSprite;
+import flixel.FlxObject;
+import objects.Character;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
@@ -53,11 +55,20 @@ class PlayState extends FlxState
     var sectionNoteCounts:Array<Int> = [];
     var mobileZones:Array<FlxSprite> = [];
     var noteAtlas:FlxAtlasFrames;
+    var dad:Character;
+    var bf:Character;
+    var gf:Character;
+    var camFollow:FlxObject;
+    var vocals:flixel.sound.FlxSound;
+    var stageZoom:Float = 0.9;
+    var songEvents:Array<Dynamic> = [];
+    var eventIndex:Int = 0;
 
     override public function create():Void
     {
         super.create();
         FlxG.camera.bgColor = FlxColor.BLACK;
+        TransitionSubState.init();
         noteAtlas = FlxAtlasFrames.fromSparrow("assets/images/default.png", "assets/images/default.xml");
 
         chart = Json.parse(openfl.utils.Assets.getText("assets/songs/" + SONG + "/charts/normal.json"));
@@ -70,6 +81,39 @@ class PlayState extends FlxState
                     if (Std.int(n[1]) < 4) count++;
             sectionNoteCounts.push(count);
         }
+
+
+        var stageName:String = chart.stage != null ? chart.stage : "default";
+        var stageData:Dynamic = Json.parse(openfl.utils.Assets.getText("assets/data/stages/" + stageName + ".json"));
+        stageZoom = stageData.zoom == null ? 0.9 : stageData.zoom;
+        FlxG.camera.zoom = stageZoom;
+        var front:Array<FlxSprite> = [];
+        for (o in (cast stageData.objects:Array<Dynamic>)) {
+            var imagePath = "assets/images/" + o.image + ".png";
+            if (!openfl.utils.Assets.exists(imagePath)) continue;
+            var stageSprite = new FlxSprite(o.x, o.y, openfl.utils.Assets.getBitmapData(imagePath));
+            var scroll:Float = o.scroll == null ? 1 : o.scroll;
+            stageSprite.scrollFactor.set(scroll, scroll);
+            if (o.scale != null) stageSprite.scale.set(o.scale, o.scale);
+            stageSprite.updateHitbox();
+            if (o.front == true) front.push(stageSprite); else add(stageSprite);
+        }
+        var playerId:String = chart.player1 != null ? chart.player1 : "bf";
+        var opponentId:String = chart.player2 != null ? chart.player2 : "dad";
+        var bfPos:Array<Float> = stageData.bf;
+        var dadPos:Array<Float> = stageData.dad;
+        var gfPos:Array<Float> = stageData.gf;
+        dad = new Character(dadPos[0], dadPos[1], opponentId, false);
+        bf = new Character(bfPos[0], bfPos[1], playerId, true);
+        gf = new Character(gfPos[0], gfPos[1], "gf", false);
+        add(gf);
+        add(dad);
+        add(bf);
+        for (stageFront in front) add(stageFront);
+        camFollow = new FlxObject(0, 0, 1, 1);
+        add(camFollow);
+        focusCamera(false);
+        FlxG.camera.follow(camFollow, LOCKON, 0.04);
 
         var laneWidth = 112;
         var startX = (FlxG.width - laneWidth * 4) / 2;
@@ -102,9 +146,36 @@ class PlayState extends FlxState
         add(hint);
 
         inst = FlxG.sound.load("assets/songs/" + SONG + "/audio/Inst.ogg");
+        var voicesPath = "assets/songs/" + SONG + "/audio/Voices.ogg";
+        if (openfl.utils.Assets.exists(voicesPath)) vocals = FlxG.sound.load(voicesPath);
+        var eventPath = "assets/songs/" + SONG + "/events.json";
+        if (openfl.utils.Assets.exists(eventPath)) songEvents = Json.parse(openfl.utils.Assets.getText(eventPath)).events;
         FlxG.sound.playMusic("assets/songs/" + SONG + "/audio/Inst.ogg", 1, false, null, true);
+        if (vocals != null) vocals.play();
         songStarted = true;
         loadSection(0);
+    }
+
+
+    function focusCamera(playerSide:Bool):Void
+    {
+        if (camFollow == null || bf == null || dad == null) return;
+        var target = playerSide ? bf : dad;
+        var mid = target.getMidpoint();
+        camFollow.setPosition(mid.x + (playerSide ? -100 : 150), mid.y - 100);
+        FlxG.camera.zoom = stageZoom;
+    }
+
+    function processSongEvents():Void
+    {
+        while (eventIndex < songEvents.length && songEvents[eventIndex].t <= songTime) {
+            var event = songEvents[eventIndex++];
+            if (event.e == "Play Anim") {
+                var slot = Std.int(Std.parseFloat(Std.string(event.v1)));
+                var target:Character = slot == 0 ? dad : (slot == 1 ? bf : gf);
+                if (target != null) target.playAnim(Std.string(event.v2));
+            }
+        }
     }
 
     function loadSection(index:Int):Void
@@ -112,6 +183,8 @@ class PlayState extends FlxState
         if (index >= sections.length) return;
         var sec = sections[index];
         var mustHit:Bool = sec.mustHitSection == true;
+        focusCamera(mustHit);
+        if (!mustHit && dad != null) dad.danceIfIdle();
         if (!mustHit) {
             sectionRemaining = 0;
             sectionHadNotes = false;
@@ -144,6 +217,7 @@ class PlayState extends FlxState
         {
             target.hit = true;
             target.kill();
+            bf.sing(lane);
             combo++;
             sectionRemaining--;
             if (sectionRemaining <= 0 && sectionHadNotes)
@@ -169,7 +243,8 @@ class PlayState extends FlxState
         if (FlxG.keys.justPressed.ESCAPE)
         {
             FlxG.sound.music.stop();
-            FlxG.switchState(new TitleState());
+            if (vocals != null) vocals.stop();
+            TransitionSubState.go(new TitleState());
             return;
         }
 
@@ -184,8 +259,11 @@ class PlayState extends FlxState
                 pressLane(Std.int(touch.x / (FlxG.width / 4)));
         #end
 
-        if (songStarted)
+        if (songStarted) {
             songTime = FlxG.sound.music.time;
+            if (vocals != null && vocals.playing && Math.abs(vocals.time - songTime) > 45) vocals.time = songTime;
+            processSongEvents();
+        }
 
         for (n in notes)
         {
@@ -217,13 +295,14 @@ class PlayState extends FlxState
         if (!songEnded && FlxG.sound.music != null && !FlxG.sound.music.playing && songTime > 0)
         {
             songEnded = true;
-            FlxG.switchState(new TitleState());
+            TransitionSubState.go(new TitleState());
         }
     }
 
     override public function destroy():Void
     {
         if (comboTween != null) comboTween.cancel();
+        if (vocals != null) vocals.stop();
         super.destroy();
     }
 }
