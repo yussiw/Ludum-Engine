@@ -1,6 +1,8 @@
 # Mods e Add-ons do Ludum Engine
 
-A pasta de dados do usuário é `.ludumDare47/`, ao lado do executável no desktop e na raiz do armazenamento compartilhado no Android.
+A pasta de dados do usuário é `.ludumDare47/`, ao lado do executável no desktop e em `/storage/emulated/0/.ludumDare47/` no Android.
+
+No Android, o projeto inclui `extension-androidtools` e declara as permissões de armazenamento. Na primeira inicialização, a engine solicita as permissões de mídia e, no Android 11 ou superior, abre a tela especial de **Acesso a todos os arquivos**. Depois de voltar dessa tela, a engine tenta novamente localizar e validar a pasta compartilhada. Se o acesso for negado, ela usa a pasta privada do aplicativo como fallback; nesse caso, mods colocados manualmente no armazenamento compartilhado não serão encontrados até conceder a permissão.
 
 ```text
 .ludumDare47/
