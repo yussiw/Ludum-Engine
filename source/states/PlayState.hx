@@ -83,9 +83,9 @@ class PlayState extends FlxState
         super.create();
         FlxG.camera.bgColor = FlxColor.BLACK;
         TransitionSubState.init();
-        noteAtlas = FlxAtlasFrames.fromSparrow("assets/images/default.png", "assets/images/default.xml");
+        noteAtlas = Paths.sparrow("default");
 
-        chart = Json.parse(openfl.utils.Assets.getText("assets/songs/" + SONG + "/charts/normal.json"));
+        chart = Paths.json("songs/" + SONG + "/charts/normal.json");
         backend.Conductor.changeBPM(chart.bpm == null ? 100 : chart.bpm);
         sections = chart.notes;
         for (s in sections)
@@ -104,9 +104,9 @@ class PlayState extends FlxState
         FlxG.camera.zoom = stageZoom;
         var front:Array<FlxSprite> = [];
         for (o in (cast stageData.objects:Array<Dynamic>)) {
-            var imagePath = "assets/images/" + o.image + ".png";
-            if (!openfl.utils.Assets.exists(imagePath)) continue;
-            var stageSprite = new FlxSprite(o.x, o.y, openfl.utils.Assets.getBitmapData(imagePath));
+            var stageGraphic = Paths.graphic(o.image);
+            if (stageGraphic == null) continue;
+            var stageSprite = new FlxSprite(o.x, o.y, stageGraphic);
             var scroll:Float = o.scroll == null ? 1 : o.scroll;
             stageSprite.scrollFactor.set(scroll, scroll);
             if (o.scale != null) stageSprite.scale.set(o.scale, o.scale);
@@ -166,12 +166,12 @@ class PlayState extends FlxState
         hint.setFormat("assets/fonts/ui.ttf", 16, FlxColor.WHITE, CENTER);
         add(hint);
 
-        inst = FlxG.sound.load("assets/songs/" + SONG + "/audio/Inst.ogg");
+        inst = FlxG.sound.load(Paths.audio("songs/" + SONG + "/audio/Inst.ogg"));
         var voicesPath = "assets/songs/" + SONG + "/audio/Voices.ogg";
-        if (openfl.utils.Assets.exists(voicesPath)) vocals = FlxG.sound.load(voicesPath);
+        if (Paths.exists("songs/" + SONG + "/audio/Voices.ogg")) vocals = FlxG.sound.load(Paths.audio("songs/" + SONG + "/audio/Voices.ogg"));
         var eventPath = "assets/songs/" + SONG + "/events.json";
-        if (openfl.utils.Assets.exists(eventPath)) songEvents = Json.parse(openfl.utils.Assets.getText(eventPath)).events;
-        FlxG.sound.playMusic("assets/songs/" + SONG + "/audio/Inst.ogg", 1, false, null, true);
+        if (Paths.exists("songs/" + SONG + "/events.json")) songEvents = Paths.json("songs/" + SONG + "/events.json").events;
+        FlxG.sound.playMusic(Paths.audio("songs/" + SONG + "/audio/Inst.ogg"), 1, false, null, true);
         if (vocals != null) vocals.play();
         songStarted = true;
         loadSection(0);
