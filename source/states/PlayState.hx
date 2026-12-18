@@ -16,12 +16,14 @@ private class PlayNote extends FlxSprite
     public var strumTime:Float;
     public var lane:Int;
     public var hit:Bool = false;
+    public var mustPress:Bool;
 
-    public function new(time:Float, lane:Int, atlas:FlxAtlasFrames)
+    public function new(time:Float, lane:Int, mustPress:Bool, atlas:FlxAtlasFrames)
     {
         super();
         strumTime = time;
         this.lane = lane;
+        this.mustPress = mustPress;
         frames = atlas;
         var prefixes = ["purple0000", "blue0000", "green0000", "red0000"];
         animation.addByPrefix("scroll", prefixes[lane], 24, false);
@@ -185,18 +187,15 @@ class PlayState extends FlxState
         var mustHit:Bool = sec.mustHitSection == true;
         focusCamera(mustHit);
         if (!mustHit && dad != null) dad.danceIfIdle();
-        if (!mustHit) {
-            sectionRemaining = 0;
-            sectionHadNotes = false;
-            return;
-        }
         for (raw in sec.sectionNotes)
         {
-            var lane = Std.int(raw[1]);
-            if (lane >= 4) continue;
-            var note = new PlayNote(raw[0], lane, noteAtlas);
-            var laneWidth = 112;
-            note.x = (FlxG.width - laneWidth * 4) / 2 + lane * laneWidth + 28;
+            var rawLane = Std.int(raw[1]);
+            if (rawLane < 0) continue;
+            var lane = rawLane % 4;
+            var mustPress = rawLane < 4 ? mustHit : !mustHit;
+            var note = new PlayNote(raw[0], lane, mustPress, noteAtlas);
+            var laneWidth = 80;
+            note.x = (mustPress ? 660 : 80) + lane * laneWidth;
             note.y = -60;
             add(note);
             notes.push(note);
@@ -211,7 +210,7 @@ class PlayState extends FlxState
         laneHeld[lane] = true;
         var target:PlayNote = null;
         for (n in notes)
-            if (!n.hit && n.lane == lane && Math.abs(n.strumTime - songTime) <= HIT_WINDOW)
+            if (n.mustPress && !n.hit && n.lane == lane && Math.abs(n.strumTime - songTime) <= HIT_WINDOW)
                 if (target == null || n.strumTime < target.strumTime) target = n;
         if (target != null)
         {
@@ -269,7 +268,13 @@ class PlayState extends FlxState
         {
             if (n == null || !n.exists || n.hit) continue;
             n.y = 195 + (n.strumTime - songTime) * SPEED;
-            if (n.y > FlxG.height)
+            if (!n.mustPress && songTime >= n.strumTime) {
+                n.hit = true;
+                n.kill();
+                if (dad != null) dad.sing(n.lane);
+                continue;
+            }
+            if (n.mustPress && n.y > FlxG.height)
             {
                 n.kill();
                 combo = 0;
