@@ -52,6 +52,9 @@ class PlayState extends FlxState
     var receptors:Array<FlxSprite> = [];
     var laneHeld:Array<Bool> = [false, false, false, false];
     var combo:Int = 0;
+    var score:Int = 0;
+    var misses:Int = 0;
+    var health:Float = 1;
     var sectionRemaining:Int = 0;
     var sectionHadNotes:Bool = false;
     var comboGroup:FlxText;
@@ -235,6 +238,8 @@ class PlayState extends FlxState
             if (target.sustainBody != null) target.sustainBody.kill();
             bf.sing(lane);
             combo++;
+            score += 350;
+            health = Math.min(2, health + 0.023);
             sectionRemaining--;
             if (sectionRemaining <= 0 && sectionHadNotes)
                 showComboGroup();
@@ -309,6 +314,9 @@ class PlayState extends FlxState
                 n.kill();
                 if (n.sustainBody != null) n.sustainBody.kill();
                 combo = 0;
+                misses++;
+                health = Math.max(0, health - 0.047);
+                if (bf != null) bf.sing(n.lane, true);
                 sectionRemaining--;
                 if (sectionRemaining <= 0 && sectionHadNotes)
                     showComboGroup();
