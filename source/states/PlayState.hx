@@ -133,8 +133,14 @@ class PlayState extends FlxState
             var receptor = new FlxSprite(startX + i * laneWidth, 125);
             receptor.frames = noteAtlas;
             var arrows = ["arrowLEFT0000", "arrowDOWN0000", "arrowUP0000", "arrowRIGHT0000"];
+            var dirs = ["left", "down", "up", "right"];
             receptor.animation.addByPrefix("static", arrows[i], 24, false);
+            receptor.animation.addByPrefix("press", dirs[i] + " press", 24, false);
+            receptor.animation.addByPrefix("confirm", dirs[i] + " confirm", 24, false);
             receptor.animation.play("static");
+            receptor.animation.finishCallback = function(name:String) {
+                if (name != "static") receptor.animation.play("static");
+            };
             receptor.setGraphicSize(70, 70);
             receptor.updateHitbox();
             receptor.alpha = 0.65;
@@ -233,6 +239,7 @@ class PlayState extends FlxState
             if (sectionRemaining <= 0 && sectionHadNotes)
                 showComboGroup();
         }
+        receptors[lane].animation.play(target == null ? "press" : "confirm", true);
         receptors[lane].color = FlxColor.WHITE;
     }
 
