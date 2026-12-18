@@ -1,0 +1,15 @@
+{
+ "name": "Bopeebo",
+ "bpm": 100,
+ "speed": 1.0,
+ "player1": "bf",
+ "player2": "dad",
+ "stage": "default",
+ "icon": "dad",
+ "difficulties": [
+  "easy",
+  "normal",
+  "hard"
+ ],
+ "color": "#9271FD"
+}

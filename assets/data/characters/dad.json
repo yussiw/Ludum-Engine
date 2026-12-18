@@ -1,0 +1,66 @@
+{
+ "atlas": "characters/dad",
+ "icon": "dad",
+ "healthColor": [
+  175,
+  102,
+  206
+ ],
+ "idle": "idle",
+ "singSteps": 4,
+ "flipX": false,
+ "swapSing": false,
+ "scale": 1,
+ "anims": [
+  {
+   "name": "idle",
+   "label": "Idle",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singLEFT",
+   "label": "Left",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singDOWN",
+   "label": "Down",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singUP",
+   "label": "Up",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singRIGHT",
+   "label": "Right",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  }
+ ]
+}

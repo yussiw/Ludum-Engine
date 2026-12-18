@@ -1,0 +1,16 @@
+{
+ "name": "Week 1",
+ "storyName": "Daddy Dearest",
+ "order": 1,
+ "songs": [
+  "bopeebo",
+  "fresh",
+  "dad-battle"
+ ],
+ "weekCharacters": [
+  "dad",
+  "bf",
+  "gf"
+ ],
+ "locked": false
+}

@@ -1,0 +1,15 @@
+{
+ "name": "Fresh",
+ "bpm": 120,
+ "speed": 1.3,
+ "player1": "bf",
+ "player2": "dad",
+ "stage": "default",
+ "icon": "dad",
+ "difficulties": [
+  "easy",
+  "normal",
+  "hard"
+ ],
+ "color": "#9271FD"
+}
