@@ -17,14 +17,22 @@ private class PlayNote extends FlxSprite
     public var lane:Int;
     public var hit:Bool = false;
     public var mustPress:Bool;
+    public var sustainLength:Float;
+    public var sustainBody:FlxSprite;
 
-    public function new(time:Float, lane:Int, mustPress:Bool, atlas:FlxAtlasFrames)
+    public function new(time:Float, lane:Int, mustPress:Bool, sustainLength:Float, atlas:FlxAtlasFrames)
     {
         super();
         strumTime = time;
         this.lane = lane;
         this.mustPress = mustPress;
+        this.sustainLength = sustainLength;
         frames = atlas;
+        if (sustainLength > 0) {
+            sustainBody = new FlxSprite();
+            sustainBody.makeGraphic(18, Std.int(Math.max(2, sustainLength * 0.45)), 0xFFB8D8FF);
+            sustainBody.alpha = 0.65;
+        }
         var prefixes = ["purple0000", "blue0000", "green0000", "red0000"];
         animation.addByPrefix("scroll", prefixes[lane], 24, false);
         animation.play("scroll");
@@ -65,6 +73,7 @@ class PlayState extends FlxState
     var stageZoom:Float = 0.9;
     var songEvents:Array<Dynamic> = [];
     var eventIndex:Int = 0;
+    var lastBeat:Int = -1;
 
     override public function create():Void
     {
@@ -193,10 +202,11 @@ class PlayState extends FlxState
             if (rawLane < 0) continue;
             var lane = rawLane % 4;
             var mustPress = rawLane < 4 ? mustHit : !mustHit;
-            var note = new PlayNote(raw[0], lane, mustPress, noteAtlas);
+            var note = new PlayNote(raw[0], lane, mustPress, raw[2] == null ? 0 : raw[2], noteAtlas);
             var laneWidth = 80;
             note.x = (mustPress ? 660 : 80) + lane * laneWidth;
             note.y = -60;
+            if (note.sustainBody != null) add(note.sustainBody);
             add(note);
             notes.push(note);
         }
@@ -262,12 +272,23 @@ class PlayState extends FlxState
             songTime = FlxG.sound.music.time;
             if (vocals != null && vocals.playing && Math.abs(vocals.time - songTime) > 45) vocals.time = songTime;
             processSongEvents();
+            var beat = Std.int(songTime / (60000 / (chart.bpm == null ? 100 : chart.bpm)));
+            if (beat != lastBeat) {
+                lastBeat = beat;
+                if (gf != null) gf.dance();
+                if (dad != null) dad.danceIfIdle();
+                if (bf != null) bf.danceIfIdle();
+            }
         }
 
         for (n in notes)
         {
             if (n == null || !n.exists || n.hit) continue;
             n.y = 195 + (n.strumTime - songTime) * SPEED;
+            if (n.sustainBody != null) {
+                n.sustainBody.x = n.x + (n.width - n.sustainBody.width) * 0.5;
+                n.sustainBody.y = n.y - n.sustainBody.height + n.height * 0.5;
+            }
             if (!n.mustPress && songTime >= n.strumTime) {
                 n.hit = true;
                 n.kill();
