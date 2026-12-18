@@ -117,9 +117,9 @@ class PlayState extends FlxState
         var bfPos:Array<Float> = stageData.bf;
         var dadPos:Array<Float> = stageData.dad;
         var gfPos:Array<Float> = stageData.gf;
-        dad = new Character(dadPos[0], dadPos[1], opponentId, false);
-        bf = new Character(bfPos[0], bfPos[1], playerId, true);
-        gf = new Character(gfPos[0], gfPos[1], "gf", false);
+        dad = Character.create(dadPos[0], dadPos[1], opponentId, false);
+        bf = Character.create(bfPos[0], bfPos[1], playerId, true);
+        gf = Character.create(gfPos[0], gfPos[1], "gf", false);
         add(gf);
         add(dad);
         add(bf);
