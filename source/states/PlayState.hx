@@ -99,7 +99,7 @@ class PlayState extends FlxState
 
 
         var stageName:String = chart.stage != null ? chart.stage : "default";
-        var stageData:Dynamic = Json.parse(openfl.utils.Assets.getText("assets/data/stages/" + stageName + ".json"));
+        var stageData:Dynamic = Paths.json("data/stages/" + stageName + ".json");
         stageZoom = stageData.zoom == null ? 0.9 : stageData.zoom;
         FlxG.camera.zoom = stageZoom;
         var front:Array<FlxSprite> = [];
@@ -167,9 +167,7 @@ class PlayState extends FlxState
         add(hint);
 
         inst = FlxG.sound.load(Paths.audio("songs/" + SONG + "/audio/Inst.ogg"));
-        var voicesPath = "assets/songs/" + SONG + "/audio/Voices.ogg";
         if (Paths.exists("songs/" + SONG + "/audio/Voices.ogg")) vocals = FlxG.sound.load(Paths.audio("songs/" + SONG + "/audio/Voices.ogg"));
-        var eventPath = "assets/songs/" + SONG + "/events.json";
         if (Paths.exists("songs/" + SONG + "/events.json")) songEvents = Paths.json("songs/" + SONG + "/events.json").events;
         FlxG.sound.playMusic(Paths.audio("songs/" + SONG + "/audio/Inst.ogg"), 1, false, null, true);
         if (vocals != null) vocals.play();
