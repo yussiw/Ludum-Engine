@@ -71,7 +71,7 @@ class TitleState extends FlxState
 	{
 		super.update(elapsed);
 
-		if (FlxG.keys.justPressed.ENTER && !transitioning)
+		if ((FlxG.keys.justPressed.ENTER || FlxG.mouse.justPressed || FlxG.touches.justStarted().length > 0) && !transitioning)
 		{
 			transitioning = true;
 
