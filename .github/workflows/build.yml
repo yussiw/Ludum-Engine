@@ -69,7 +69,6 @@ jobs:
           haxelib list
 
       - name: Compilar
-        run: haxelib run lime build android -final
 
       - uses: actions/upload-artifact@v4
         with:
