@@ -86,6 +86,7 @@ class PlayState extends FlxState
         noteAtlas = FlxAtlasFrames.fromSparrow("assets/images/default.png", "assets/images/default.xml");
 
         chart = Json.parse(openfl.utils.Assets.getText("assets/songs/" + SONG + "/charts/normal.json"));
+        backend.Conductor.changeBPM(chart.bpm == null ? 100 : chart.bpm);
         sections = chart.notes;
         for (s in sections)
         {
