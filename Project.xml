@@ -16,6 +16,7 @@
 	<assets path="assets" />
 
 	<haxelib name="flixel" />
+	<haxelib name="flixel-animate" />
 
 	<!-- Android 8 (API 26) pra cima -->
 	<config:android minimum-sdk-version="26" target-sdk-version="34" />
