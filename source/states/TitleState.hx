@@ -35,7 +35,7 @@ class TitleState extends FlxState
 	{
 		super.create();
 
-		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image(BG_IMAGE));
+		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.graphic(BG_IMAGE));
 		bg.scale.set(BG_SCALE, BG_SCALE);
 		bg.updateHitbox();
 		bg.setPosition(BG_X, BG_Y + VIDEO_Y_OFFSET);
@@ -43,7 +43,7 @@ class TitleState extends FlxState
 
 		var topY:Float = LOGO_TOP_Y + VIDEO_Y_OFFSET;
 
-		logoBl = new FlxSprite().loadGraphic(Paths.image(LOGO_IMAGE));
+		logoBl = new FlxSprite().loadGraphic(Paths.graphic(LOGO_IMAGE));
 		logoBl.screenCenter(X);
 		logoBl.y = topY;
 		add(logoBl);
