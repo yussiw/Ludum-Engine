@@ -6,6 +6,7 @@ import animate.FlxAnimateFrames;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxAtlasFrames;
+import flixel.graphics.FlxGraphic;
 import flixel.util.FlxColor;
 import haxe.Json;
 import openfl.Assets;
@@ -84,19 +85,18 @@ class Character extends FlxAnimate
         var base = "assets/images/" + key + "/";
         var animationPath = base + "Animation.json";
         if (!Assets.exists(animationPath)) return null;
-        var jsonMaps:Array<Dynamic> = [];
-        var bitmaps:Array<Dynamic> = [];
+        var maps:Array<Dynamic> = [];
         var index = 1;
         while (Assets.exists(base + "spritemap" + index + ".json") && Assets.exists(base + "spritemap" + index + ".png")) {
-            jsonMaps.push(Json.parse(Assets.getText(base + "spritemap" + index + ".json")));
-            bitmaps.push(Assets.getBitmapData(base + "spritemap" + index + ".png"));
+            var graphic = FlxG.bitmap.add(Assets.getBitmapData(base + "spritemap" + index + ".png"), false, key + "_spritemap" + index);
+            maps.push({source: graphic, json: Assets.getText(base + "spritemap" + index + ".json")});
             index++;
         }
-        if (bitmaps.length == 0) return null;
+        if (maps.length == 0) return null;
         var old = FlxAnimateAssets.exists;
         FlxAnimateAssets.exists = function(p, type) return p.length > 260 ? false : old(p, type);
         return FlxAnimateFrames.fromAnimate(Assets.getText(animationPath),
-            [for (i in 0...bitmaps.length) {source: bitmaps[i], json: Assets.getText(base + "spritemap" + (i + 1) + ".json")}], null, key);
+            maps, null, key);
     }
 
     public function playAnim(name:String, force:Bool = true):Void
