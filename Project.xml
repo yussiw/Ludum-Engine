@@ -18,6 +18,15 @@
 	<haxelib name="flixel" />
 	<haxelib name="flixel-addons" />
 	<haxelib name="flixel-animate" />
+	<haxelib name="extension-androidtools" if="android" />
+
+	<!-- Permissões para acessar .ludumDare47 no armazenamento compartilhado -->
+	<config:android permission="android.permission.READ_EXTERNAL_STORAGE" if="android" />
+	<config:android permission="android.permission.WRITE_EXTERNAL_STORAGE" if="android" />
+	<config:android permission="android.permission.MANAGE_EXTERNAL_STORAGE" if="android" />
+	<config:android permission="android.permission.READ_MEDIA_IMAGES" if="android" />
+	<config:android permission="android.permission.READ_MEDIA_VIDEO" if="android" />
+	<config:android permission="android.permission.READ_MEDIA_AUDIO" if="android" />
 
 	<!-- Android 8 (API 26) pra cima -->
 	<config:android minimum-sdk-version="26" target-sdk-version="34" />
