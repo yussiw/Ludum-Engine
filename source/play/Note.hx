@@ -6,15 +6,13 @@ import flixel.math.FlxRect;
 
 class Note extends FlxSprite
 {
-	/** Largura de uma coluna (160 * 0.7, igual ao protótipo/Kade). */
+
 	public static inline var SWAG_WIDTH:Float = 112;
 
 	public static final COLORS:Array<String> = ['purple', 'blue', 'green', 'red'];
 	public static final DIRS:Array<String> = ['LEFT', 'DOWN', 'UP', 'RIGHT'];
 
 	static var noteFrames:FlxAtlasFrames;
-
-	/** Zera o cache dos frames: o Flixel destroi as imagens ao trocar de estado e o cache ficaria apontando pra bitmap morto. */
 	public static function resetCache():Void
 		noteFrames = null;
 
@@ -34,8 +32,6 @@ class Note extends FlxSprite
 	public var tooLate:Bool = false;
 	public var sustainActive:Bool = true;
 	public var missHandled:Bool = false;
-
-	/** Deslocamento em Y (so para pecas de sustain). */
 	public var noteYOff:Float = 0;
 
 	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, sustain:Bool = false, stepHeight:Float = 0, isEnd:Bool = false)
@@ -70,23 +66,19 @@ class Note extends FlxSprite
 		{
 			animation.play(isEnd ? 'end' : 'hold');
 			alpha = 0.6;
-			// 'width' ainda era a do 1o frame do atlas (seta); usa escala fixa 0.7
+
 			scale.set(0.7, 0.7);
 			updateHitbox();
 			if (!isEnd)
 			{
-				// a peca de meio estica ate ocupar exatamente 1 step
+
 				scale.y = (stepHeight + 1) / frameHeight;
 				updateHitbox();
 			}
 			noteYOff = -stepHeight + SWAG_WIDTH * 0.5;
 		}
-
-		// fica fora da tela ate o PlayState posicionar
 		y = -2000;
 	}
-
-	/** Atualiza canBeHit com base na posição da musica. */
 	public function updateHitState(songPos:Float):Void
 	{
 		if (!mustPress)
@@ -104,8 +96,6 @@ class Note extends FlxSprite
 		if (diff < -Conductor.SAFE_ZONE && !wasGoodHit)
 			tooLate = true;
 	}
-
-	/** Corta a parte do sustain que ja passou da linha das setas. */
 	public function clipToStrum(strumY:Float):Void
 	{
 		var limit:Float = strumY + SWAG_WIDTH * 0.5;
@@ -118,7 +108,7 @@ class Note extends FlxSprite
 		}
 		else if (y > limit)
 		{
-			// totalmente abaixo da linha: nada a cortar
+
 		}
 	}
 
