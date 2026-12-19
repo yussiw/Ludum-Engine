@@ -16,10 +16,6 @@ typedef ModEntry =
 	var desc:String;
 }
 
-/**
- * Menu rapido de mods (abre com M no PC, ou deslizando o dedo da direita pra esquerda no celular).
- * So um mod fica escolhido por vez. Cima/baixo + ENTER, ou toque no mod. ESC / M / voltar fecha.
- */
 class ModsMenuSubState extends FlxSubState
 {
 	static inline var ROW_H:Float = 84;
