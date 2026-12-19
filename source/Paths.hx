@@ -23,37 +23,12 @@ typedef ModInfo =
 	var description:String;
 	var enabled:Bool;
 }
-
-/**
- * Caminhos dos assets + suporte a mods.
- *
- * MODS (Windows e Android)
- *  - Windows: pasta `mods/` ao lado do executavel.
- *  - Android: `/storage/emulated/0/.ludumDare47/mods/` (raiz do celular, fora de Android/data).
- *  - Cada mod e uma pasta `mods/<meumod>/` com a MESMA estrutura de `assets/`:
- *      images/, sounds/, music/, fonts/, data/characters, data/stages, songs/<musica>/...
- *    Um arquivo do mod com o mesmo caminho de um asset do jogo substitui o original;
- *    o que o mod nao tiver continua vindo do jogo.
- *  - `mods/<meumod>/pack.json` (opcional): {"name": "...", "description": "..."}.
- *  - `mods/modsList.txt` (criado sozinho): uma linha `<pasta>|1` por mod; 1 liga, 0 desliga.
- *    Quanto mais pra cima, maior a prioridade.
- *
- * Como funciona: `initMods()` troca as funcoes de `FlxG.assets` (o gancho oficial do Flixel
- * pra mods), entao QUALQUER carregamento por caminho `assets/...` (imagens, sons, json, xml,
- * atlas do flixel-animate...) olha os mods primeiro. Nao precisa mudar o resto do codigo.
- */
 class Paths
 {
-	/** Pasta de mods no Android (raiz do armazenamento interno). */
+
 	public static inline var ANDROID_MODS_DIR:String = '/storage/emulated/0/.ludumDare47/mods';
-
-	/** Mods encontrados, na ordem de prioridade (primeiro = mais prioridade). */
 	public static var mods:Array<ModInfo> = [];
-
-	/** true depois de trocar de mod: o proximo TitleState limpa o cache de imagens antes de carregar. */
 	public static var needsCacheClear:Bool = false;
-
-	/** Pasta de mods em uso (null se nao deu pra criar/acessar). */
 	public static var modsRoot(default, null):String = null;
 
 	#if sys
@@ -95,12 +70,6 @@ class Paths
 
 	public static inline function chart(song:String, difficulty:String):String
 		return 'assets/songs/$song/charts/$difficulty.json';
-
-	/**
-	 * Lista os arquivos de uma pasta (ex.: "assets/songs/bopeebo/scripts") com a extensao dada (ex.: ".hx"),
-	 * juntando o jogo e TODOS os mods ligados. Devolve ids "assets/..." (leia com Paths.text).
-	 * Se o mesmo arquivo existir no jogo e num mod, vale o do mod (e aparece so uma vez).
-	 */
 	public static function listFiles(dir:String, ext:String):Array<String>
 	{
 		var out:Array<String> = [];
@@ -148,13 +117,8 @@ class Paths
 		}
 		return out;
 	}
-
-
-	/** Existe no jogo ou em algum mod ligado. */
 	public static function exists(path:String):Bool
 		return FlxG.assets.exists(path);
-
-	/** Le um arquivo de texto (jogo ou mod) removendo o BOM, se tiver. */
 	public static function text(path:String):String
 	{
 		if (!FlxG.assets.exists(path))
@@ -174,10 +138,6 @@ class Paths
 			return t.substr(1);
 		return t;
 	}
-
-	// ------------------------------------------------------------------ mods
-
-	/** Chame uma vez antes de carregar qualquer asset (o TitleState faz isso). */
 	public static function initMods():Void
 	{
 		#if sys
@@ -190,13 +150,9 @@ class Paths
 		requestStorageAccess();
 		#end
 		reloadMods();
-
-		// voltando das configuracoes (permissao) ou com mods novos na pasta: reescaneia
 		FlxG.signals.focusGained.add(function() reloadMods());
 		#end
 	}
-
-	/** Reescaneia a pasta de mods. Nao descarrega imagens que ja estao em uso. */
 	public static function reloadMods():Void
 	{
 		#if sys
@@ -245,12 +201,10 @@ class Paths
 			}
 			for (f in found)
 			{
-				// mod novo na pasta nao vira ativo sozinho: a pessoa escolhe no menu de mods
+
 				if (!done.exists(f))
 					mods.push(readModInfo(f, false));
 			}
-
-			// so UM mod ativo por vez (o primeiro marcado vale)
 			var hasActive:Bool = false;
 			for (m in mods)
 			{
@@ -275,8 +229,6 @@ class Paths
 		saveModList();
 		#end
 	}
-
-	/** Liga/desliga um mod e salva em modsList.txt. */
 	public static function setModEnabled(id:String, enabled:Bool):Void
 	{
 		if (enabled)
@@ -284,8 +236,6 @@ class Paths
 		else if (activeMod() != null && activeMod().id == id)
 			selectMod(null);
 	}
-
-	/** O mod ativo (so um por vez), ou null se estiver usando so o jogo base. */
 	public static function activeMod():Null<ModInfo>
 	{
 		for (m in mods)
@@ -295,8 +245,6 @@ class Paths
 		}
 		return null;
 	}
-
-	/** Escolhe o mod ativo (null = jogo base). Salva na modsList.txt. */
 	public static function selectMod(id:Null<String>):Void
 	{
 		#if sys
@@ -307,8 +255,6 @@ class Paths
 		needsCacheClear = true;
 		#end
 	}
-
-	/** Move um mod na lista (-1 = sobe prioridade, 1 = desce) e salva. */
 	public static function moveMod(id:String, delta:Int):Void
 	{
 		for (i in 0...mods.length)
@@ -410,8 +356,6 @@ class Paths
 		catch (e:Dynamic)
 			return false;
 	}
-
-	/** Caminho no disco do arquivo do mod que substitui `id` ("assets/..."), ou null. */
 	static function modFile(id:String):Null<String>
 	{
 		if (modsRoot == null || mods.length == 0 || id == null || !id.startsWith('assets/'))
@@ -531,7 +475,7 @@ class Paths
 	#end
 
 	#if android
-	/** Pede "acesso a todos os arquivos" (Android 11+) ou armazenamento (Android 8 a 10). */
+
 	static function requestStorageAccess():Void
 	{
 		try
