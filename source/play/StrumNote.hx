@@ -55,8 +55,6 @@ class StrumNote extends FlxSprite
 	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
-
-		// setas do oponente voltam sozinhas pro estado parado
 		if (!isPlayer && resetTimer > 0)
 		{
 			resetTimer -= elapsed;
