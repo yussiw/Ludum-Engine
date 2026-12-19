@@ -108,28 +108,51 @@ class Character extends FlxAnimate
 	}
 
 	/** Procura, em cada simbolo do atlas, as camadas de fundo. Item: "Camada" (qualquer simbolo) ou "Simbolo:Camada". */
-	@:privateAccess
 	function collectBackLayers(back:Array<String>):Void
 	{
-		if (library == null)
+		if (library == null || library.timeline == null)
 			return;
+		var seen:Array<animate.internal.Timeline> = [];
+		walkTimeline(library.timeline, back, seen);
+	}
 
-		for (item in library.dictionary)
+	// percorre a arvore de simbolos so com a API publica do flixel-animate
+	function walkTimeline(tl:animate.internal.Timeline, back:Array<String>, seen:Array<animate.internal.Timeline>):Void
+	{
+		if (tl == null || seen.contains(tl))
+			return;
+		seen.push(tl);
+
+		var flags:Array<Bool> = [];
+		var any:Bool = false;
+		for (layer in tl.layers)
 		{
-			var tl = item.timeline;
-			var flags:Array<Bool> = [];
-			var any:Bool = false;
-			for (layer in tl.layers)
+			var b:Bool = back.contains(layer.name) || back.contains(tl.name + ':' + layer.name);
+			flags.push(b);
+			if (b)
+				any = true;
+		}
+		if (any)
+		{
+			passTimelines.push(tl);
+			passBack.push(flags);
+		}
+
+		for (layer in tl.layers)
+		{
+			if (layer.frames == null)
+				continue;
+			for (frame in layer.frames)
 			{
-				var b:Bool = back.contains(layer.name) || back.contains(tl.name + ':' + layer.name);
-				flags.push(b);
-				if (b)
-					any = true;
-			}
-			if (any)
-			{
-				passTimelines.push(tl);
-				passBack.push(flags);
+				for (el in frame.elements)
+				{
+					if (Std.isOfType(el, animate.internal.elements.SymbolInstance))
+					{
+						var si:animate.internal.elements.SymbolInstance = cast el;
+						if (si.libraryItem != null)
+							walkTimeline(si.libraryItem.timeline, back, seen);
+					}
+				}
 			}
 		}
 	}
