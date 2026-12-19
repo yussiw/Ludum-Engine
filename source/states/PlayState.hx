@@ -15,6 +15,7 @@ import flixel.ui.FlxBar;
 import flixel.util.FlxColor;
 import flixel.util.FlxSort;
 import play.Character;
+import scripting.ScriptHandler;
 import play.Conductor;
 import play.HealthIcon;
 import play.LayerPass;
@@ -35,6 +36,7 @@ using StringTools;
  * o comboGroup so aparece depois de uma sequencia de notas acertadas, icone bf-old na
  * barra de vida e a GF em cima do podium.
  */
+@:keep
 class PlayState extends FlxState
 {
 	// ---- playlist ----
@@ -66,56 +68,57 @@ class PlayState extends FlxState
 	static inline var HEALTH_DROP:Float = -0.04;
 
 	// ---- dados ----
-	var song:Song;
-	var songSpeed:Float = 1;
+	public var song:Song;
+	public var scripts:ScriptHandler;
+	public var songSpeed:Float = 1;
 	var stepHeight:Float = 0;
 
 	// ---- cameras ----
-	var camGame:FlxCamera;
-	var camHUD:FlxCamera;
-	var camFollow:FlxObject;
-	var defaultCamZoom:Float = 0.9;
-	var camZooming:Bool = false;
+	public var camGame:FlxCamera;
+	public var camHUD:FlxCamera;
+	public var camFollow:FlxObject;
+	public var defaultCamZoom:Float = 0.9;
+	public var camZooming:Bool = false;
 
 	// ---- personagens ----
-	var dad:Character;
-	var bf:Character;
-	var gf:Character;
-	var gfSpeed:Int = 1;
+	public var dad:Character;
+	public var bf:Character;
+	public var gf:Character;
+	public var gfSpeed:Int = 1;
 
 	// ---- notas ----
 	var unspawnNotes:Array<Note> = [];
 	var spawnIndex:Int = 0;
 	var liveNotes:Array<Note> = [];
-	var strumGroup:FlxTypedGroup<StrumNote>;
-	var playerStrums:Array<StrumNote> = [];
-	var opponentStrums:Array<StrumNote> = [];
+	public var strumGroup:FlxTypedGroup<StrumNote>;
+	public var playerStrums:Array<StrumNote> = [];
+	public var opponentStrums:Array<StrumNote> = [];
 	var sustainGroup:FlxTypedGroup<Note>;
 	var noteGroup:FlxTypedGroup<Note>;
 
 	// ---- HUD ----
-	var healthBarBG:FlxSprite;
-	var healthBar:FlxBar;
-	var iconP1:HealthIcon;
-	var iconP2:HealthIcon;
+	public var healthBarBG:FlxSprite;
+	public var healthBar:FlxBar;
+	public var iconP1:HealthIcon;
+	public var iconP2:HealthIcon;
 	var iconScale:Float = 1;
 	var comboGroup:FlxTypedGroup<FlxSprite>;
 
 	// ---- estado ----
 	public var health:Float = 1;
 
-	var combo:Int = 0;
+	public var combo:Int = 0;
 	var sectionHits:Int = 0;
 	var sectionMisses:Int = 0;
-	var curSection:Int = -1;
+	public var curSection:Int = -1;
 
-	var vocals:FlxSound;
+	public var vocals:FlxSound;
 	var countingDown:Bool = false;
 	var countdownTick:Int = 0;
 	var songStarted:Bool = false;
 	var lastMusicTime:Float = -1;
-	var curStep:Int = -9999;
-	var curBeat:Int = -9999;
+	public var curStep:Int = -9999;
+	public var curBeat:Int = -9999;
 	var ending:Bool = false;
 	var dying:Bool = false;
 	var eventIndex:Int = 0;
@@ -154,6 +157,13 @@ class PlayState extends FlxState
 		camHUD.bgColor = FlxColor.TRANSPARENT;
 		FlxG.cameras.add(camHUD, false);
 
+		// scripts dos mods: scripts/ (todas as musicas) e songs/<musica>/scripts/ (so esta)
+		scripts = new ScriptHandler();
+		scripts.setupPlayState(this);
+		scripts.loadFolder('assets/scripts');
+		scripts.loadFolder('assets/songs/' + song.id + '/scripts');
+		callScripts('onCreate');
+
 		var stageName:String = song.chart.stage != null ? song.chart.stage : (song.meta.stage != null ? song.meta.stage : 'default');
 		buildStage(stageName);
 		buildCamera();
@@ -161,7 +171,24 @@ class PlayState extends FlxState
 		buildHud();
 		generateSong();
 
+		callScripts('onCreatePost');
+
 		startCountdown();
+	}
+
+	/** Chama uma funcao nos scripts dos mods (seguro mesmo sem scripts). */
+	function callScripts(fn:String, ?args:Array<Dynamic>):Bool
+		return scripts != null ? scripts.call(fn, args) : false;
+
+	override public function destroy():Void
+	{
+		if (scripts != null)
+		{
+			scripts.call('onDestroy');
+			scripts.destroy();
+			scripts = null;
+		}
+		super.destroy();
 	}
 
 	// =====================================================================
@@ -454,6 +481,8 @@ class PlayState extends FlxState
 		vocals.play();
 		vocals.volume = 1;
 		lastMusicTime = -1;
+
+		callScripts('onSongStart');
 	}
 
 	function endSong():Void
@@ -461,6 +490,7 @@ class PlayState extends FlxState
 		if (ending || dying)
 			return;
 		ending = true;
+		callScripts('onSongEnd');
 
 		FlxG.sound.music.volume = 0;
 		FlxG.sound.music.onComplete = null;
@@ -495,6 +525,8 @@ class PlayState extends FlxState
 				return;
 			}
 		}
+
+		callScripts('onUpdate', [elapsed]);
 
 		updateSongPosition(elapsed);
 		updateSteps();
@@ -564,6 +596,7 @@ class PlayState extends FlxState
 
 	function stepHit():Void
 	{
+		callScripts('onStepHit', [curStep]);
 		if (songStarted && FlxG.sound.music != null && vocals != null && vocals.playing)
 		{
 			if (Math.abs(vocals.time - FlxG.sound.music.time) > 25)
@@ -573,6 +606,7 @@ class PlayState extends FlxState
 
 	function beatHit():Void
 	{
+		callScripts('onBeatHit', [curBeat]);
 		iconScale = 1.2;
 
 		if (camZooming && camGame.zoom < 1.35 && curBeat % 4 == 0)
@@ -750,6 +784,7 @@ class PlayState extends FlxState
 
 	function opponentHit(n:Note):Void
 	{
+		callScripts('onOpponentNoteHit', [n]);
 		camZooming = true;
 
 		if (!n.isEnd)
@@ -860,6 +895,7 @@ class PlayState extends FlxState
 
 	function hitNote(n:Note):Void
 	{
+		callScripts('onNoteHit', [n]);
 		var diff:Float = n.strumTime - Conductor.songPosition;
 
 		if (!n.isSustainNote)
@@ -898,6 +934,7 @@ class PlayState extends FlxState
 
 	function noteMiss(dir:Int, ghost:Bool):Void
 	{
+		callScripts('onNoteMiss', [dir, ghost]);
 		health += ghost ? HEALTH_GHOST : HEALTH_MISS;
 
 		if (combo > 5)
