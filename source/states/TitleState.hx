@@ -31,14 +31,10 @@ class TitleState extends FlxState
 
 	static inline var FLASH_DURATION:Float = 1;
 	static inline var SWITCH_DELAY:Float = 2;
-
-	/** a primeira abertura do jogo nao tem transicao de entrada (so quando volta de outra tela). */
 	static var booted:Bool = false;
 
 	var logoBl:FlxSprite;
 	var transitioning:Bool = false;
-
-	// gesto no celular: deslizar da direita pra esquerda abre o menu de mods; toque curto inicia
 	static inline var SWIPE_MIN:Float = 120;
 	static inline var TAP_MAX:Float = 30;
 	var pressing:Bool = false;
@@ -50,11 +46,7 @@ class TitleState extends FlxState
 	override public function create():Void
 	{
 		super.create();
-
-		// mods (Windows: mods/ ao lado do jogo; Android: .ludumDare47/mods na raiz)
 		Paths.initMods();
-
-		// trocou de mod no menu: descarta as imagens do mod anterior antes de carregar as novas
 		if (Paths.needsCacheClear)
 		{
 			FlxG.bitmap.clearCache();
@@ -95,8 +87,6 @@ class TitleState extends FlxState
 	function startGame():Void
 	{
 		transitioning = true;
-
-		// para a musica do titulo pra nao sobrepor o titleShoot
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
 
@@ -105,7 +95,7 @@ class TitleState extends FlxState
 
 		new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
 		{
-			// a week inicial vem de data/title.json (do mod ativo, ou do jogo base)
+
 			if (!PlayState.startWeek(Week.titleWeekId()))
 				PlayState.startPlaylist(['bopeebo', 'fresh'], 'normal');
 		});
