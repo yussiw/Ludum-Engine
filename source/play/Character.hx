@@ -24,6 +24,10 @@ class Character extends FlxAnimate
 	public var specialAnim:Bool = false;
 	public var stunned:Bool = false;
 
+	/** Timelines do atlas que tem camada de fundo (cabelo) + quais camadas sao. Preenchido por "backLayers" do json. */
+	var passTimelines:Array<animate.internal.Timeline> = [];
+	var passBack:Array<Array<Bool>> = [];
+
 	var offsets:Map<String, Array<Float>> = new Map();
 	var danced:Bool = false;
 	var hasDanceLR:Bool = false;
@@ -52,7 +56,13 @@ class Character extends FlxAnimate
 
 		var isAtlas:Bool = data.atlas != null;
 		if (isAtlas)
-			frames = FlxAnimateFrames.fromAnimate('assets/images/' + data.atlas);
+		{
+			// unique = true: atlas proprio, sem reaproveitar cache velho de uma musica anterior
+			frames = FlxAnimateFrames.fromAnimate('assets/images/' + data.atlas, null, null, null, true);
+			var bl:Array<String> = data.backLayers;
+			if (bl != null)
+				collectBackLayers(bl);
+		}
 		else
 			frames = FlxAtlasFrames.fromSparrow(Paths.image(data.image), Paths.xml(data.image));
 
@@ -95,6 +105,48 @@ class Character extends FlxAnimate
 
 		antialiasing = true;
 		dance();
+	}
+
+	/** Procura, em cada simbolo do atlas, as camadas de fundo. Item: "Camada" (qualquer simbolo) ou "Simbolo:Camada". */
+	@:privateAccess
+	function collectBackLayers(back:Array<String>):Void
+	{
+		if (library == null)
+			return;
+
+		for (item in library.dictionary)
+		{
+			var tl = item.timeline;
+			var flags:Array<Bool> = [];
+			var any:Bool = false;
+			for (layer in tl.layers)
+			{
+				var b:Bool = back.contains(layer.name) || back.contains(tl.name + ':' + layer.name);
+				flags.push(b);
+				if (b)
+					any = true;
+			}
+			if (any)
+			{
+				passTimelines.push(tl);
+				passBack.push(flags);
+			}
+		}
+	}
+
+	public inline function hasLayerPasses():Bool
+		return passTimelines.length > 0;
+
+	/** Escolhe o que a proxima chamada de draw() mostra: 0 = tudo, 1 = so o corpo, 2 = so o fundo (cabelo). */
+	public function setLayerPass(mode:Int):Void
+	{
+		for (i in 0...passTimelines.length)
+		{
+			var layers = passTimelines[i].layers;
+			var flags = passBack[i];
+			for (j in 0...layers.length)
+				layers[j].visible = mode == 0 ? true : (mode == 2 ? flags[j] : !flags[j]);
+		}
 	}
 
 	public function playAnim(name:String, force:Bool = false, special:Bool = false):Void
