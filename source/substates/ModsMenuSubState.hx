@@ -145,7 +145,7 @@ class ModsMenuSubState extends FlxSubState
 			return;
 		}
 		Paths.selectMod(entries[i].id);
-		// recarrega o titulo com os assets do mod escolhido
+
 		FlxG.resetState();
 	}
 
@@ -190,8 +190,6 @@ class ModsMenuSubState extends FlxSubState
 			choose(cur);
 			return;
 		}
-
-		// toque/mouse: arrastar rola a lista, toque curto escolhe
 		if (Pointer.read())
 		{
 			if (!pressing)
