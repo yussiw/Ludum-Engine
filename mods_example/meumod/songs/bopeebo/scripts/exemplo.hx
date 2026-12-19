@@ -1,4 +1,3 @@
-// Roda so na Bopeebo. Pode ter varios .hx nesta pasta (scripts/).
 var aviso:FlxText;
 
 function onCreatePost() {
@@ -11,7 +10,7 @@ function onCreatePost() {
 }
 
 function onBeatHit(beat) {
-	// a cada 8 batidas, um zoom extra na camera
+
 	if (beat % 8 == 0) {
 		game.camGame.zoom += 0.05;
 		game.camHUD.zoom += 0.05;
