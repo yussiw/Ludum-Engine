@@ -1,5 +1,25 @@
 # Mods e scripts
 
+## Escolher o mod
+So **um mod por vez**. No titulo: tecla `M` (PC) ou deslizar o dedo da direita pra esquerda (celular) abre o menu rapido de mods.
+Mod novo na pasta nao vira ativo sozinho: escolha no menu. O jogo base sempre fica por baixo.
+
+## Weeks e titulo
+- `data/weeks/<id>.json` define a ordem das musicas:
+  `{"name": "Minha Week", "songs": ["musica1", "musica2"], "difficulty": "normal", "next": "outraweek"}`
+  (`difficulty` e `next` sao opcionais; `next` encadeia outra week).
+- `data/title.json` diz qual week comeca ao iniciar o jogo pelo titulo: `{"week": "minhaweek"}`.
+- Fim da week: se houver `next`, vai pra ela; senao volta pro titulo. Pra cutscene/algo custom, use `onWeekEnd(week)` num script,
+  retorne `Function_Stop` e chame `game.exitWeek()` quando terminar.
+
+## Personagens
+`data/characters/<id>.json`: use `"atlas": "caminho"` (Adobe Animate) **ou** `"image": "caminho"` (Sparrow, .png + .xml).
+
+## Eventos
+`data/events/<NomeDoEvento>.hx` com `function onEvent(v1, v2)`. Roda quando o chart dispara um evento com esse nome.
+Qualquer script tambem pode ter `onEventTriggered(nome, v1, v2)`.
+
+
 ## Onde colocar o mod
 - Android: `/storage/emulated/0/.ludumDare47/mods/<meumod>/`
 - Windows: pasta `mods/<meumod>/` ao lado do `.exe`
