@@ -17,6 +17,7 @@
 
 	<haxelib name="flixel" />
 	<haxelib name="flixel-animate" />
+	<haxelib name="hscript-iris" />
 
 	<!-- Android 8 (API 26) pra cima -->
 	<config:android minimum-sdk-version="26" target-sdk-version="34" />
@@ -33,6 +34,7 @@
 
 	<haxedef name="FLX_NO_DEBUG" unless="debug" />
 	<haxedef name="FLX_NO_FOCUS_LOST_SCREEN" />
+	<haxedef name="hscriptPos" />
 	<haxedef name="FLX_NO_HEALTH" />
 	<haxedef name="NAPE_RELEASE_BUILD" unless="debug" />
 </project>
