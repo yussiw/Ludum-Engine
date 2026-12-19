@@ -16,6 +16,7 @@ typedef WeekData =
  * (ou roda o que o script `onWeekEnd` fizer).
  *
  * `data/title.json` define a week que comeca ao apertar ENTER no titulo:  {"week": "minhaweek"}
+ * e, opcionalmente, se a tela de vitoria aparece no fim da ultima week:  {"week": "minhaweek", "winScreen": true}
  */
 class Week
 {
@@ -24,6 +25,13 @@ class Week
 	{
 		var t:Dynamic = Paths.parseJson(Paths.json('title'));
 		return (t != null && t.week != null) ? Std.string(t.week) : 'week1';
+	}
+
+	/** true se o title.json (do mod ativo ou do jogo base) liga a tela de vitoria: {"week": "...", "winScreen": true}. Sem o campo, fica desligada. */
+	public static function winScreenEnabled():Bool
+	{
+		var t:Dynamic = Paths.parseJson(Paths.json('title'));
+		return t != null && t.winScreen == true;
 	}
 
 	public static function load(id:String):Null<WeekData>
