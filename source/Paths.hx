@@ -93,6 +93,60 @@ class Paths
 	public static inline function chart(song:String, difficulty:String):String
 		return 'assets/songs/$song/charts/$difficulty.json';
 
+	/**
+	 * Lista os arquivos de uma pasta (ex.: "assets/songs/bopeebo/scripts") com a extensao dada (ex.: ".hx"),
+	 * juntando o jogo e TODOS os mods ligados. Devolve ids "assets/..." (leia com Paths.text).
+	 * Se o mesmo arquivo existir no jogo e num mod, vale o do mod (e aparece so uma vez).
+	 */
+	public static function listFiles(dir:String, ext:String):Array<String>
+	{
+		var out:Array<String> = [];
+		var rel:String = dir.startsWith('assets/') ? dir.substr(7) : dir;
+		if (rel.endsWith('/'))
+			rel = rel.substr(0, rel.length - 1);
+		var prefix:String = 'assets/' + rel + '/';
+
+		#if sys
+		if (modsRoot != null && rel.indexOf('..') < 0)
+		{
+			for (m in mods)
+			{
+				if (!m.enabled)
+					continue;
+				var d:String = modsRoot + '/' + m.id + '/' + rel;
+				try
+				{
+					if (!FileSystem.exists(d) || !FileSystem.isDirectory(d))
+						continue;
+					var names:Array<String> = FileSystem.readDirectory(d);
+					names.sort(function(a, b) return a < b ? -1 : (a > b ? 1 : 0));
+					for (n in names)
+					{
+						if (n.endsWith(ext) && !FileSystem.isDirectory(d + '/' + n) && out.indexOf(prefix + n) < 0)
+							out.push(prefix + n);
+					}
+				}
+				catch (e:Dynamic) {}
+			}
+		}
+		#end
+
+		var base:Array<String> = [];
+		for (id in openfl.utils.Assets.list())
+		{
+			if (id.startsWith(prefix) && id.endsWith(ext) && id.indexOf('/', prefix.length) < 0)
+				base.push(id);
+		}
+		base.sort(function(a, b) return a < b ? -1 : (a > b ? 1 : 0));
+		for (id in base)
+		{
+			if (out.indexOf(id) < 0)
+				out.push(id);
+		}
+		return out;
+	}
+
+
 	/** Existe no jogo ou em algum mod ligado. */
 	public static function exists(path:String):Bool
 		return FlxG.assets.exists(path);
