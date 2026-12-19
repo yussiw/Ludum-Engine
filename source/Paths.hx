@@ -50,6 +50,9 @@ class Paths
 	/** Mods encontrados, na ordem de prioridade (primeiro = mais prioridade). */
 	public static var mods:Array<ModInfo> = [];
 
+	/** true depois de trocar de mod: o proximo TitleState limpa o cache de imagens antes de carregar. */
+	public static var needsCacheClear:Bool = false;
+
 	/** Pasta de mods em uso (null se nao deu pra criar/acessar). */
 	public static var modsRoot(default, null):String = null;
 
@@ -242,8 +245,20 @@ class Paths
 			}
 			for (f in found)
 			{
+				// mod novo na pasta nao vira ativo sozinho: a pessoa escolhe no menu de mods
 				if (!done.exists(f))
-					mods.push(readModInfo(f, true));
+					mods.push(readModInfo(f, false));
+			}
+
+			// so UM mod ativo por vez (o primeiro marcado vale)
+			var hasActive:Bool = false;
+			for (m in mods)
+			{
+				if (!m.enabled)
+					continue;
+				if (hasActive)
+					m.enabled = false;
+				hasActive = true;
 			}
 
 			for (m in mods)
@@ -264,12 +279,33 @@ class Paths
 	/** Liga/desliga um mod e salva em modsList.txt. */
 	public static function setModEnabled(id:String, enabled:Bool):Void
 	{
+		if (enabled)
+			selectMod(id);
+		else if (activeMod() != null && activeMod().id == id)
+			selectMod(null);
+	}
+
+	/** O mod ativo (so um por vez), ou null se estiver usando so o jogo base. */
+	public static function activeMod():Null<ModInfo>
+	{
 		for (m in mods)
 		{
-			if (m.id == id)
-				m.enabled = enabled;
+			if (m.enabled)
+				return m;
 		}
+		return null;
+	}
+
+	/** Escolhe o mod ativo (null = jogo base). Salva na modsList.txt. */
+	public static function selectMod(id:Null<String>):Void
+	{
+		#if sys
+		for (m in mods)
+			m.enabled = (id != null && m.id == id);
 		applyModChanges();
+		soundCache.clear();
+		needsCacheClear = true;
+		#end
 	}
 
 	/** Move um mod na lista (-1 = sobe prioridade, 1 = desce) e salva. */
