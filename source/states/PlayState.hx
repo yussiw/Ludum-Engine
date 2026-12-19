@@ -21,6 +21,8 @@ import play.HealthIcon;
 import play.LayerPass;
 import play.Note;
 import play.Song;
+import play.Week;
+import play.Week.WeekData;
 import play.StrumNote;
 import substates.GameOverSubState;
 import substates.PauseSubState;
@@ -44,8 +46,29 @@ class PlayState extends FlxState
 	public static var playlistIndex:Int = 0;
 	public static var difficulty:String = 'normal';
 
+	/** Week em andamento (id e dados), ou null se a playlist foi iniciada na mao. */
+	public static var currentWeek:Null<WeekData> = null;
+
+	/** Inicia uma week (data/weeks/<id>.json). Devolve false se ela nao existe. */
+	public static function startWeek(id:String):Bool
+	{
+		var w:Null<WeekData> = Week.load(id);
+		if (w == null)
+		{
+			trace('week "$id" nao encontrada');
+			return false;
+		}
+		currentWeek = w;
+		playlist = w.songs;
+		playlistIndex = 0;
+		difficulty = w.difficulty;
+		TransitionSubState.go(new PlayState());
+		return true;
+	}
+
 	public static function startPlaylist(songs:Array<String>, diff:String = 'normal'):Void
 	{
+		currentWeek = null;
 		playlist = songs;
 		playlistIndex = 0;
 		difficulty = diff;
@@ -162,6 +185,7 @@ class PlayState extends FlxState
 		scripts.setupPlayState(this);
 		scripts.loadFolder('assets/scripts');
 		scripts.loadFolder('assets/songs/' + song.id + '/scripts');
+		scripts.loadEvents([for (e in song.events) e.e]);
 		callScripts('onCreate');
 
 		var stageName:String = song.chart.stage != null ? song.chart.stage : (song.meta.stage != null ? song.meta.stage : 'default');
@@ -504,8 +528,24 @@ class PlayState extends FlxState
 		else
 		{
 			playlistIndex = 0;
-			TransitionSubState.go(new TitleState());
+			// um script pode assumir o fim da week (cutscene etc.): retorna Function_Stop em onWeekEnd
+			// e chama game.exitWeek() quando terminar
+			var weekId:String = currentWeek != null ? currentWeek.id : '';
+			if (callScripts('onWeekEnd', [weekId]))
+				return;
+			exitWeek();
 		}
+	}
+
+	/** Fim da week: vai pra week "next" (se tiver) ou volta pro titulo. */
+	public function exitWeek():Void
+	{
+		playlistIndex = 0;
+		var next:Null<String> = currentWeek != null ? currentWeek.next : null;
+		if (next != null && next != '' && startWeek(next))
+			return;
+		currentWeek = null;
+		TransitionSubState.go(new TitleState());
 	}
 
 	// =====================================================================
@@ -664,6 +704,9 @@ class PlayState extends FlxState
 					var v:Null<Int> = Std.parseInt(e.v1);
 					gfSpeed = (v == null || v < 1) ? 1 : v;
 			}
+			// scripts: data/events/<nome>.hx (onEvent) e onEventTriggered em todos os scripts
+			if (scripts != null)
+				scripts.triggerEvent(e.e, e.v1, e.v2);
 		}
 
 		while (camEventIndex < song.camEvents.length && song.camEvents[camEventIndex].t <= pos)
