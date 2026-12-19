@@ -7,6 +7,9 @@ class StrumNote extends FlxSprite
 {
 	static var strumFrames:FlxAtlasFrames;
 
+	public static function resetCache():Void
+		strumFrames = null;
+
 	public var resetTimer:Float = 0;
 	public var isPlayer:Bool = false;
 
