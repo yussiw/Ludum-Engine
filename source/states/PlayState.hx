@@ -6,6 +6,7 @@ import flixel.FlxObject;
 import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.FlxSubState;
+import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxMath;
 import flixel.sound.FlxSound;
@@ -90,6 +91,11 @@ class PlayState extends FlxState
 	static inline var HEALTH_GHOST:Float = -0.04;
 	static inline var HEALTH_DROP:Float = -0.04;
 
+	// tela de vitoria (hud/win.png + hud/win.xml)
+	static inline var WIN_FPS:Int = 24;
+	static inline var WIN_SCALE:Float = 1;
+	static inline var WIN_INPUT_DELAY:Float = 1;
+
 	// ---- dados ----
 	public var song:Song;
 	public var scripts:ScriptHandler;
@@ -144,6 +150,9 @@ class PlayState extends FlxState
 	public var curBeat:Int = -9999;
 	var ending:Bool = false;
 	var dying:Bool = false;
+	var winActive:Bool = false;
+	var winLeaving:Bool = false;
+	var winTimer:Float = 0;
 	var eventIndex:Int = 0;
 	var camEventIndex:Int = 0;
 
@@ -545,7 +554,69 @@ class PlayState extends FlxState
 		if (next != null && next != '' && startWeek(next))
 			return;
 		currentWeek = null;
+
+		// ultima musica da ultima week: tela de vitoria (se o title.json do jogo/mod ligar "winScreen")
+		if (Week.winScreenEnabled() && showWinScreen())
+			return;
+
 		TransitionSubState.go(new TitleState());
+	}
+
+	/**
+	 * Mostra a tela de vitoria: o personagem do jogador faz a animacao "hey" (se tiver), o HUD some
+	 * e hud/win aparece. Devolve false (e nao faz nada) se hud/win.xml nao existir.
+	 */
+	public function showWinScreen():Bool
+	{
+		if (winActive)
+			return true;
+		if (!Paths.exists(Paths.xml('hud/win')))
+		{
+			trace('winScreen: hud/win.xml nao encontrado, pulando a tela de vitoria');
+			return false;
+		}
+
+		winActive = true;
+		winLeaving = false;
+		winTimer = 0;
+
+		camHUD.visible = false;
+
+		var camWin:FlxCamera = new FlxCamera();
+		camWin.bgColor = FlxColor.TRANSPARENT;
+		FlxG.cameras.add(camWin, false);
+
+		var win:FlxSprite = new FlxSprite();
+		win.frames = FlxAtlasFrames.fromSparrow(Paths.image('hud/win'), Paths.xml('hud/win'));
+		win.animation.add('win', [for (i in 0...win.frames.numFrames) i], WIN_FPS, true);
+		win.scale.set(WIN_SCALE, WIN_SCALE);
+		win.updateHitbox();
+		win.screenCenter();
+		win.antialiasing = true;
+		win.scrollFactor.set();
+		win.cameras = [camWin];
+		add(win);
+		win.animation.play('win');
+
+		if (bf.animation.exists('hey'))
+			bf.playAnim('hey', true, true);
+
+		return true;
+	}
+
+	function updateWinScreen(elapsed:Float):Void
+	{
+		winTimer += elapsed;
+		if (winLeaving || winTimer < WIN_INPUT_DELAY)
+			return;
+
+		var k = FlxG.keys;
+		if (k.justPressed.ENTER || k.justPressed.ESCAPE || k.justPressed.SPACE || FlxG.mouse.justPressed
+			|| FlxG.touches.justStarted().length > 0 #if android || FlxG.android.justReleased.BACK #end)
+		{
+			winLeaving = true;
+			TransitionSubState.go(new TitleState());
+		}
 	}
 
 	// =====================================================================
@@ -556,9 +627,12 @@ class PlayState extends FlxState
 	{
 		super.update(elapsed);
 
+		if (winActive)
+			updateWinScreen(elapsed);
+
 		if (FlxG.keys.justPressed.ESCAPE || FlxG.keys.justPressed.ENTER #if android || FlxG.android.justReleased.BACK #end)
 		{
-			if (!dying && !ending)
+			if (!dying && !ending && !winActive)
 			{
 				persistentUpdate = false;
 				openSubState(new PauseSubState());
@@ -575,7 +649,7 @@ class PlayState extends FlxState
 		spawnNotes();
 		updateNotes();
 
-		if (songStarted && !dying)
+		if (songStarted && !dying && !winActive)
 		{
 			readInput();
 			keyShit();
@@ -587,7 +661,7 @@ class PlayState extends FlxState
 		if (health > 2)
 			health = 2;
 
-		if (health <= 0 && !dying && !ending)
+		if (health <= 0 && !dying && !ending && !winActive)
 			gameOver();
 	}
 
