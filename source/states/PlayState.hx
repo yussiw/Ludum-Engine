@@ -196,8 +196,11 @@ class PlayState extends FlxState
 		var pj:Dynamic = st.podium;
 		var offX:Float = (pj != null && pj.offsetX != null) ? pj.offsetX : 0;
 		var offY:Float = (pj != null && pj.offsetY != null) ? pj.offsetY : 0;
-		pod.x = gf.x + gf.width * 0.5 - pod.width * 0.5 + offX;
-		pod.y = gf.y + gf.height - pod.height * 0.1 + offY;
+		// posicao relativa ao canto do atlas da GF (medida no original); offsetX/Y do stage ajustam
+		var podX:Float = (pj != null && pj.x != null) ? pj.x : -219;
+		var podY:Float = (pj != null && pj.y != null) ? pj.y : 248;
+		pod.x = gf.x + podX + offX;
+		pod.y = gf.y + podY + offY;
 		pod.scrollFactor.set(0.95, 0.95);
 		pod.antialiasing = true;
 		pod.active = false;
@@ -306,6 +309,7 @@ class PlayState extends FlxState
 
 		// a barra de vida usa o icone bf-old; o oponente usa o icone do personagem dele
 		iconP1 = new HealthIcon(PLAYER_ICON);
+		iconP1.flipX = true; // icone do BF fica espelhado, como no original
 		iconP2 = new HealthIcon(dad.icon);
 		iconP1.cameras = [camHUD];
 		iconP2.cameras = [camHUD];
@@ -754,7 +758,13 @@ class PlayState extends FlxState
 		// toque: a tela e dividida em 4 faixas verticais
 		for (t in FlxG.touches.list)
 		{
-			var lane:Int = Std.int(FlxMath.bound(Math.floor(t.screenX / (FlxG.width / 4)), 0, 3));
+			// screenX foi deprecado e fica sempre 0 no Flixel 5.9+ (por isso so a lane esquerda funcionava)
+			#if (flixel >= "5.9.0")
+			var tx:Float = t.gameX;
+			#else
+			var tx:Float = t.screenX;
+			#end
+			var lane:Int = Std.int(FlxMath.bound(Math.floor(tx / (FlxG.width / 4)), 0, 3));
 			if (t.pressed)
 				keysHeld[lane] = true;
 			if (t.justPressed)
