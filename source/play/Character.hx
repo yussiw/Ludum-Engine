@@ -6,12 +6,6 @@ import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.util.FlxColor;
 
 using StringTools;
-
-/**
- * Personagem guiado por assets/data/characters/<id>.json.
- *  - "atlas": pasta com Animation.json + spritemap (Adobe Animate). Anims por "label" (e "indices").
- *  - "image": Sparrow (.png + .xml). Anims por "prefix".
- */
 class Character extends FlxAnimate
 {
 	public var charId:String;
@@ -23,8 +17,6 @@ class Character extends FlxAnimate
 	public var holdTimer:Float = 0;
 	public var specialAnim:Bool = false;
 	public var stunned:Bool = false;
-
-	/** Timelines do atlas que tem camada de fundo (cabelo) + quais camadas sao. Preenchido por "backLayers" do json. */
 	var passTimelines:Array<animate.internal.Timeline> = [];
 	var passBack:Array<Array<Bool>> = [];
 
@@ -57,7 +49,7 @@ class Character extends FlxAnimate
 		var isAtlas:Bool = data.atlas != null;
 		if (isAtlas)
 		{
-			// unique = true: atlas proprio, sem reaproveitar cache velho de uma musica anterior
+
 			frames = FlxAnimateFrames.fromAnimate('assets/images/' + data.atlas, null, null, null, true);
 			var bl:Array<String> = data.backLayers;
 			if (bl != null)
@@ -106,8 +98,6 @@ class Character extends FlxAnimate
 		antialiasing = true;
 		dance();
 	}
-
-	/** Procura, em cada simbolo do atlas, as camadas de fundo. Item: "Camada" (qualquer simbolo) ou "Simbolo:Camada". */
 	function collectBackLayers(back:Array<String>):Void
 	{
 		if (library == null || library.timeline == null)
@@ -115,8 +105,6 @@ class Character extends FlxAnimate
 		var seen:Array<animate.internal.Timeline> = [];
 		walkTimeline(library.timeline, back, seen);
 	}
-
-	// percorre a arvore de simbolos so com a API publica do flixel-animate
 	function walkTimeline(tl:animate.internal.Timeline, back:Array<String>, seen:Array<animate.internal.Timeline>):Void
 	{
 		if (tl == null || seen.contains(tl))
@@ -159,8 +147,6 @@ class Character extends FlxAnimate
 
 	public inline function hasLayerPasses():Bool
 		return passTimelines.length > 0;
-
-	/** Escolhe o que a proxima chamada de draw() mostra: 0 = tudo, 1 = so o corpo, 2 = so o fundo (cabelo). */
 	public function setLayerPass(mode:Int):Void
 	{
 		for (i in 0...passTimelines.length)
@@ -219,7 +205,7 @@ class Character extends FlxAnimate
 
 		if (isPlayer)
 		{
-			// depois da animacao de erro volta pro idle
+
 			if (n.endsWith('miss') && animFinished())
 				dance();
 		}
@@ -228,8 +214,6 @@ class Character extends FlxAnimate
 			dance();
 			holdTimer = 0;
 		}
-
-		// animacoes especiais (hey, sad...) voltam pro idle quando terminam
 		if (specialAnim && animFinished())
 			dance();
 
