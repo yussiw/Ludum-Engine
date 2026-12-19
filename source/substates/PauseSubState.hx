@@ -87,8 +87,6 @@ class PauseSubState extends FlxSubState
 			FlxG.sound.play(Paths.sound('menu/scroll'), 0.4);
 			refresh();
 		}
-
-		// mouse / toque: tocar no item escolhe
 		if (FlxG.mouse.justPressed)
 		{
 			for (i in 0...items.length)
