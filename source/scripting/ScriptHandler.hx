@@ -22,18 +22,9 @@ import sys.io.File;
 #end
 
 using StringTools;
-
-/**
- * Carrega e roda scripts HScript-Iris (.hx) dos mods.
- *
- * Onde ficam os scripts (jogo ou qualquer mod ligado):
- *  - `scripts/*.hx`                      -> rodam em TODAS as musicas
- *  - `songs/<musica>/scripts/*.hx`       -> rodam so naquela musica
- * Erros dos scripts vao pro arquivo `scripts.log` (dentro da pasta de mods).
- */
 class ScriptHandler
 {
-	/** Retorno que um script pode dar pra cancelar o comportamento padrao (nos callbacks que suportam). */
+
 	public static inline var STOP:Int = 1;
 	public static inline var CONTINUE:Int = 0;
 
@@ -48,9 +39,6 @@ class ScriptHandler
 	{
 		hookLog();
 	}
-
-	// ------------------------------------------------------------ log
-
 	static function hookLog():Void
 	{
 		if (logHooked)
@@ -79,10 +67,6 @@ class ScriptHandler
 		catch (e:Dynamic) {}
 		#end
 	}
-
-	// ------------------------------------------------------------ carregar
-
-	/** Carrega todos os .hx de uma pasta (jogo + mods ligados). */
 	public function loadFolder(dir:String):Void
 	{
 		for (f in Paths.listFiles(dir, '.hx'))
@@ -111,10 +95,6 @@ class ScriptHandler
 		}
 		return null;
 	}
-
-	// ------------------------------------------------------------ eventos (data/events/<nome>.hx)
-
-	/** Carrega o script de cada evento usado pela musica, se existir `data/events/<nome>.hx`. */
 	public function loadEvents(names:Array<String>):Void
 	{
 		for (n in names)
@@ -129,11 +109,6 @@ class ScriptHandler
 				eventScripts.set(n, iris);
 		}
 	}
-
-	/**
-	 * Dispara um evento do chart: roda `onEvent(v1, v2)` no script do proprio evento
-	 * e `onEventTriggered(nome, v1, v2)` em todos os scripts.
-	 */
 	public function triggerEvent(name:String, v1:String, v2:String):Void
 	{
 		var own:Iris = eventScripts.get(name);
@@ -146,20 +121,12 @@ class ScriptHandler
 		}
 		call('onEventTriggered', [name, v1, v2]);
 	}
-
-	// ------------------------------------------------------------ variaveis / chamadas
-
-	/** Define uma variavel em todos os scripts (inclusive os carregados depois). */
 	public function set(name:String, value:Dynamic):Void
 	{
 		globals.set(name, value);
 		for (s in scripts)
 			s.set(name, value);
 	}
-
-	/**
-	 * Chama `fn` em todos os scripts que a tem. Devolve true se algum script retornou `Function_Stop`.
-	 */
 	public function call(fn:String, ?args:Array<Dynamic>):Bool
 	{
 		var stopped:Bool = false;
@@ -194,10 +161,6 @@ class ScriptHandler
 		globals = new Map();
 		shared = new Map();
 	}
-
-	// ------------------------------------------------------------ API pros scripts
-
-	/** Expoe a engine pros scripts da PlayState. */
 	public function setupPlayState(game:PlayState):Void
 	{
 		set('game', game);
@@ -206,8 +169,6 @@ class ScriptHandler
 
 		set('Function_Stop', STOP);
 		set('Function_Continue', CONTINUE);
-
-		// classes
 		set('FlxG', FlxG);
 		set('FlxSprite', FlxSprite);
 		set('FlxText', FlxText);
@@ -221,8 +182,6 @@ class ScriptHandler
 		set('Character', Character);
 		set('Note', Note);
 		set('StrumNote', StrumNote);
-
-		// FlxColor e um "abstract" (nao da pra passar a classe), entao vai como objeto
 		set('FlxColor', {
 			TRANSPARENT: 0x00000000,
 			BLACK: 0xFF000000,
@@ -240,8 +199,6 @@ class ScriptHandler
 			fromRGB: function(r:Int, g:Int, b:Int, a:Int = 255):Int return FlxColor.fromRGB(r, g, b, a),
 			fromString: function(s:String):Int return FlxColor.fromString(s),
 		});
-
-		// funcoes de ajuda
 		set('add', function(o:FlxBasic) game.add(o));
 		set('insert', function(pos:Int, o:FlxBasic) game.insert(pos, o));
 		set('remove', function(o:FlxBasic) game.remove(o, true));
@@ -260,8 +217,6 @@ class ScriptHandler
 		});
 		set('playSound', function(name:String, volume:Float = 1) FlxG.sound.play(Paths.sound(name), volume));
 		set('debugPrint', function(x:Dynamic) log('[script] ' + Std.string(x)));
-
-		// variaveis compartilhadas entre scripts
 		set('setShared', function(name:String, value:Dynamic) shared.set(name, value));
 		set('getShared', function(name:String):Dynamic return shared.get(name));
 	}
