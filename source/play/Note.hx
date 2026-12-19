@@ -14,6 +14,10 @@ class Note extends FlxSprite
 
 	static var noteFrames:FlxAtlasFrames;
 
+	/** Zera o cache dos frames: o Flixel destroi as imagens ao trocar de estado e o cache ficaria apontando pra bitmap morto. */
+	public static function resetCache():Void
+		noteFrames = null;
+
 	public var strumTime:Float = 0;
 	public var noteData:Int = 0;
 	public var mustPress:Bool = false;
