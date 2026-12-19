@@ -7,6 +7,7 @@ import flixel.math.FlxMath;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import util.Pointer;
+import Paths.ModInfo;
 
 typedef ModEntry =
 {
