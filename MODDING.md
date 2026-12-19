@@ -9,6 +9,8 @@ Mod novo na pasta nao vira ativo sozinho: escolha no menu. O jogo base sempre fi
   `{"name": "Minha Week", "songs": ["musica1", "musica2"], "difficulty": "normal", "next": "outraweek"}`
   (`difficulty` e `next` sao opcionais; `next` encadeia outra week).
 - `data/title.json` diz qual week comeca ao iniciar o jogo pelo titulo: `{"week": "minhaweek"}`.
+  Campo opcional `"winScreen": true`: ao terminar a ultima musica da ultima week (sem `next`), o personagem do jogador faz a animacao `hey` (se tiver),
+  o HUD some e aparece `images/hud/win.png` (+ `win.xml`). Sem o campo (ou `false`) a tela de vitoria fica desligada; o jogo base liga ela.
 - Fim da week: se houver `next`, vai pra ela; senao volta pro titulo. Pra cutscene/algo custom, use `onWeekEnd(week)` num script,
   retorne `Function_Stop` e chame `game.exitWeek()` quando terminar.
 
