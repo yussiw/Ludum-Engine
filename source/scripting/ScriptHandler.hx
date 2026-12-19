@@ -41,6 +41,7 @@ class ScriptHandler
 
 	var globals:Map<String, Dynamic> = new Map();
 	var shared:Map<String, Dynamic> = new Map();
+	var eventScripts:Map<String, Iris> = new Map();
 	static var logHooked:Bool = false;
 
 	public function new()
@@ -88,13 +89,13 @@ class ScriptHandler
 			load(f);
 	}
 
-	public function load(path:String):Void
+	public function load(path:String):Iris
 	{
 		try
 		{
 			var code:String = Paths.text(path);
 			if (code == null)
-				return;
+				return null;
 
 			var iris:Iris = new Iris(code, {name: path, autoRun: false, autoPreset: true});
 			for (k in globals.keys())
@@ -102,11 +103,48 @@ class ScriptHandler
 			iris.set('scriptName', path);
 			iris.execute();
 			scripts.push(iris);
+			return iris;
 		}
 		catch (e:Dynamic)
 		{
 			log('[ERROR] nao foi possivel carregar ' + path + ': ' + Std.string(e));
 		}
+		return null;
+	}
+
+	// ------------------------------------------------------------ eventos (data/events/<nome>.hx)
+
+	/** Carrega o script de cada evento usado pela musica, se existir `data/events/<nome>.hx`. */
+	public function loadEvents(names:Array<String>):Void
+	{
+		for (n in names)
+		{
+			if (n == null || eventScripts.exists(n))
+				continue;
+			var path:String = 'assets/data/events/' + n + '.hx';
+			if (!Paths.exists(path))
+				continue;
+			var iris:Iris = load(path);
+			if (iris != null)
+				eventScripts.set(n, iris);
+		}
+	}
+
+	/**
+	 * Dispara um evento do chart: roda `onEvent(v1, v2)` no script do proprio evento
+	 * e `onEventTriggered(nome, v1, v2)` em todos os scripts.
+	 */
+	public function triggerEvent(name:String, v1:String, v2:String):Void
+	{
+		var own:Iris = eventScripts.get(name);
+		if (own != null && own.exists('onEvent'))
+		{
+			try
+				own.call('onEvent', [v1, v2])
+			catch (e:Dynamic)
+				log('[ERROR] evento ' + name + ': ' + Std.string(e));
+		}
+		call('onEventTriggered', [name, v1, v2]);
 	}
 
 	// ------------------------------------------------------------ variaveis / chamadas
@@ -152,6 +190,7 @@ class ScriptHandler
 			catch (e:Dynamic) {}
 		}
 		scripts = [];
+		eventScripts = new Map();
 		globals = new Map();
 		shared = new Map();
 	}
