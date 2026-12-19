@@ -36,8 +36,6 @@ class HealthIcon extends FlxSprite
 		if (twoFrames)
 			animation.play(losing ? 'losing' : 'normal');
 	}
-
-	/** Ajusta a escala sem mexer no ponto de ancoragem em y. */
 	public function setScaleBounce(s:Float):Void
 	{
 		scale.set(s, s);
