@@ -2,86 +2,102 @@ package substates;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
-import flixel.FlxObject;
 import flixel.FlxSprite;
 import flixel.FlxSubState;
+import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
-import play.Character;
+import flixel.util.FlxTimer;
 import states.PlayState;
 import states.TitleState;
 
+/**
+ * Game over do Ludum Dare original: tela preta, "LOSE..." animado embaixo a esquerda e "RESTART?" em cima a direita.
+ * (posicoes e escalas medidas no print do jogo original; ajuste nas constantes abaixo)
+ */
 class GameOverSubState extends FlxSubState
 {
-	var bf:Character;
-	var restart:FlxSprite;
-	var camOver:FlxCamera;
-	var camFocus:FlxObject;
-	var startX:Float;
-	var startY:Float;
-	var zoom:Float;
-	var confirmed:Bool = false;
-	var looping:Bool = false;
+	// "LOSE..." (hud/lose, 27 quadros)
+	static inline var LOSE_X:Float = 105;
+	static inline var LOSE_Y:Float = 120;
+	static inline var LOSE_SCALE:Float = 0.95;
 
-	public function new(x:Float, y:Float, zoom:Float)
+	// "RESTART?" (hud/restart)
+	static inline var RESTART_X:Float = 508;
+	static inline var RESTART_Y:Float = 62;
+	static inline var RESTART_SCALE:Float = 0.58;
+
+	var camOver:FlxCamera;
+	var black:FlxSprite;
+	var lose:FlxSprite;
+	var restart:FlxSprite;
+	var confirmed:Bool = false;
+
+	// os parametros ficam so por compatibilidade com o PlayState (antes mostrava o bf-dead)
+	public function new(x:Float = 0, y:Float = 0, zoom:Float = 1)
 	{
 		super();
-		startX = x;
-		startY = y;
-		this.zoom = zoom;
 	}
 
 	override public function create():Void
 	{
 		super.create();
 
-		// bf-dead no lugar do bf; a camera passa a olhar pra ele
-		bf = new Character(startX, startY, 'bf-dead', true);
-		add(bf);
-		bf.playAnim('firstDeath', true);
-
-		var m = bf.getGraphicMidpoint();
-		camFocus = new FlxObject(m.x, m.y, 1, 1);
-		m.put();
-		add(camFocus);
-		FlxG.camera.follow(camFocus, LOCKON, 0.01);
-		FlxG.camera.zoom = zoom;
-
-		FlxG.sound.play(Paths.sound('gameOverSFX'));
-
 		camOver = new FlxCamera();
 		camOver.bgColor = FlxColor.TRANSPARENT;
 		FlxG.cameras.add(camOver, false);
 
-		// imagem "restart" do Protótipo: aparece e fica flutuando
-		restart = new FlxSprite(0, 50).loadGraphic(Paths.image('hud/restart'));
-		restart.setGraphicSize(Std.int(restart.width * 0.6));
+		FlxG.sound.play(Paths.sound('gameOverSFX'));
+
+		// tela preta por cima de tudo
+		black = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
+		black.scale.set(FlxG.width, FlxG.height);
+		black.updateHitbox();
+		black.scrollFactor.set();
+		black.alpha = 0;
+		black.cameras = [camOver];
+		add(black);
+		FlxTween.tween(black, {alpha: 1}, 0.3);
+
+		// LOSE... : toca uma vez e fica no ultimo quadro
+		lose = new FlxSprite(LOSE_X, LOSE_Y);
+		lose.frames = FlxAtlasFrames.fromSparrow(Paths.image('hud/lose'), Paths.xml('hud/lose'));
+		lose.animation.addByPrefix('lose', 'lose... instance 1', 24, false);
+		lose.scale.set(LOSE_SCALE, LOSE_SCALE);
+		lose.updateHitbox();
+		lose.antialiasing = true;
+		lose.scrollFactor.set();
+		lose.cameras = [camOver];
+		lose.visible = false;
+		add(lose);
+
+		// RESTART? : aparece em fade
+		restart = new FlxSprite(RESTART_X, RESTART_Y).loadGraphic(Paths.image('hud/restart'));
+		restart.scale.set(RESTART_SCALE, RESTART_SCALE);
 		restart.updateHitbox();
-		restart.screenCenter(X);
 		restart.antialiasing = true;
 		restart.alpha = 0;
 		restart.scrollFactor.set();
 		restart.cameras = [camOver];
 		add(restart);
+
+		new FlxTimer().start(0.3, function(_)
+		{
+			lose.visible = true;
+			lose.animation.play('lose');
+			FlxTween.tween(restart, {alpha: 1}, 0.5, {ease: FlxEase.quartInOut});
+		});
 	}
 
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
 
-		if (!looping && !confirmed && bf.animFinished())
-		{
-			looping = true;
-			bf.playAnim('deathLoop', true);
-			FlxTween.tween(restart, {alpha: 1}, 1, {ease: FlxEase.quartInOut});
-			FlxTween.tween(restart, {y: restart.y + 40}, 7, {ease: FlxEase.quartInOut, type: PINGPONG});
-		}
-
 		if (confirmed)
 			return;
 
-		if (FlxG.keys.justPressed.ESCAPE)
+		if (FlxG.keys.justPressed.ESCAPE #if android || FlxG.android.justReleased.BACK #end)
 		{
 			confirmed = true;
 			PlayState.playlistIndex = 0;
@@ -90,12 +106,12 @@ class GameOverSubState extends FlxSubState
 		else if (FlxG.keys.justPressed.ENTER || FlxG.mouse.justPressed || FlxG.touches.justStarted().length > 0)
 		{
 			confirmed = true;
-			bf.playAnim('deathConfirm', true);
 			FlxG.sound.play(Paths.sound('gameOverEnd'));
+			FlxTween.tween(lose, {alpha: 0}, 0.4);
 			FlxTween.tween(restart, {alpha: 0}, 0.4);
-			new flixel.util.FlxTimer().start(0.7, function(_)
+			new FlxTimer().start(0.7, function(_)
 			{
-				FlxG.camera.fade(FlxColor.BLACK, 2, false, function()
+				FlxG.camera.fade(FlxColor.BLACK, 1, false, function()
 				{
 					FlxG.switchState(new PlayState());
 				});
@@ -105,7 +121,8 @@ class GameOverSubState extends FlxSubState
 
 	override public function destroy():Void
 	{
-		FlxG.cameras.remove(camOver, true);
+		if (camOver != null && FlxG.cameras.list.indexOf(camOver) >= 0)
+			FlxG.cameras.remove(camOver, true);
 		super.destroy();
 	}
 }
