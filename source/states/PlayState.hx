@@ -31,14 +31,6 @@ import substates.TransitionSubState;
 
 using StringTools;
 
-/**
- * Gameplay da engine.
- *
- * Mecanicas (input, janelas de acerto, sustains, ghost tap, camera) seguem a Kade Engine.
- * Apresentacao segue o Protótipo (Ludum Dare): sem texto de score, sem barra de tempo,
- * o comboGroup so aparece depois de uma sequencia de notas acertadas, icone bf-old na
- * barra de vida e a GF em cima do podium.
- */
 @:keep
 class PlayState extends FlxState
 {
@@ -91,9 +83,8 @@ class PlayState extends FlxState
 	static inline var HEALTH_GHOST:Float = -0.04;
 	static inline var HEALTH_DROP:Float = -0.04;
 
-	// tela de vitoria (hud/win.png + hud/win.xml)
 	static inline var WIN_FPS:Int = 24;
-	static inline var WIN_SCALE:Float = 1;
+	static inline var WIN_SCALE:Float = 0.6;
 	static inline var WIN_INPUT_DELAY:Float = 1;
 
 	// ---- dados ----
