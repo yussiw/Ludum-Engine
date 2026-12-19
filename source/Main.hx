@@ -12,7 +12,7 @@ class Main extends Sprite
 		super();
 
 		#if sys
-		// se o jogo fechar sozinho, o motivo fica em crash.log (pasta de mods no Android, ao lado do jogo no Windows)
+
 		openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, function(e:UncaughtErrorEvent)
 		{
 			try
