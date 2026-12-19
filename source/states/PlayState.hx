@@ -17,6 +17,7 @@ import flixel.util.FlxSort;
 import play.Character;
 import play.Conductor;
 import play.HealthIcon;
+import play.LayerPass;
 import play.Note;
 import play.Song;
 import play.StrumNote;
@@ -128,8 +129,15 @@ class PlayState extends FlxState
 	{
 		super.create();
 
+		// frames em cache da musica anterior apontam pra imagens ja destruidas (crash ao ir pra Fresh)
+		Note.resetCache();
+		StrumNote.resetCache();
+
 		if (FlxG.sound.music != null)
+		{
+			FlxG.sound.music.onComplete = null;
 			FlxG.sound.music.stop();
+		}
 
 		persistentUpdate = true;
 		persistentDraw = true;
@@ -197,15 +205,27 @@ class PlayState extends FlxState
 		var offX:Float = (pj != null && pj.offsetX != null) ? pj.offsetX : 0;
 		var offY:Float = (pj != null && pj.offsetY != null) ? pj.offsetY : 0;
 		// posicao relativa ao canto do atlas da GF (medida no original); offsetX/Y do stage ajustam
-		var podX:Float = (pj != null && pj.x != null) ? pj.x : -219;
-		var podY:Float = (pj != null && pj.y != null) ? pj.y : 248;
+		var podX:Float = (pj != null && pj.x != null) ? pj.x : -18;
+		var podY:Float = (pj != null && pj.y != null) ? pj.y : 267;
 		pod.x = gf.x + podX + offX;
 		pod.y = gf.y + podY + offY;
 		pod.scrollFactor.set(0.95, 0.95);
 		pod.antialiasing = true;
 		pod.active = false;
-		add(pod);
-		add(gf);
+		if (gf.hasLayerPasses())
+		{
+			// uma GF so, desenhada em 2 passadas: cabelo (atras do podium) -> podium -> corpo
+			gf.visible = false;
+			add(new LayerPass(gf, 2));
+			add(pod);
+			add(gf); // so atualiza (animacao); o desenho vem das passadas
+			add(new LayerPass(gf, 1));
+		}
+		else
+		{
+			add(pod);
+			add(gf);
+		}
 
 		dad = new Character(st.dad[0], st.dad[1], p2);
 		add(dad);
@@ -443,6 +463,7 @@ class PlayState extends FlxState
 		ending = true;
 
 		FlxG.sound.music.volume = 0;
+		FlxG.sound.music.onComplete = null;
 		vocals.stop();
 
 		if (playlistIndex + 1 < playlist.length)
