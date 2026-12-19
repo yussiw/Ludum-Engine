@@ -75,6 +75,10 @@ class TitleState extends FlxState
 		{
 			transitioning = true;
 
+			// para a musica do titulo pra nao sobrepor o titleShoot
+			if (FlxG.sound.music != null)
+				FlxG.sound.music.stop();
+
 			FlxG.sound.play(Paths.music(ENTER_SOUND));
 			FlxG.camera.flash(FlxColor.WHITE, FLASH_DURATION);
 
