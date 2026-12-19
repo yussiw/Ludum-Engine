@@ -66,7 +66,8 @@ class Note extends FlxSprite
 		{
 			animation.play(isEnd ? 'end' : 'hold');
 			alpha = 0.6;
-			setGraphicSize(Std.int(width * 0.7));
+			// 'width' ainda era a do 1o frame do atlas (seta); usa escala fixa 0.7
+			scale.set(0.7, 0.7);
 			updateHitbox();
 			if (!isEnd)
 			{
