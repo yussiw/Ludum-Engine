@@ -83,7 +83,7 @@ class PlayState extends FlxState
 	static inline var HEALTH_DROP:Float = -0.04;
 
 	static inline var WIN_FPS:Int = 24;
-	static inline var WIN_SCALE:Float = 1;
+	static inline var WIN_SCALE:Float = 0.6;
 	static inline var WIN_INPUT_DELAY:Float = 1;
 
 	public var song:Song;
