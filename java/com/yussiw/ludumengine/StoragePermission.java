@@ -8,8 +8,6 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
 import org.libsdl.app.SDLActivity;
-
-/** Permissao pra ler/escrever em /storage/emulated/0/.ludumDare47/mods (chamada via JNI pelo Paths.hx). */
 public class StoragePermission
 {
 	private static Activity activity()
