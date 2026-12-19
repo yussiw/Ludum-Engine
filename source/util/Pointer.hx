@@ -1,14 +1,10 @@
 package util;
 
 import flixel.FlxG;
-
-/** Toque ou mouse, tratado igual. x/y ficam em coordenadas do jogo (1280x720). */
 class Pointer
 {
 	public static var x:Float = 0;
 	public static var y:Float = 0;
-
-	/** true enquanto ha um toque (ou o botao do mouse) pressionado; x/y recebem a posicao. */
 	public static function read():Bool
 	{
 		if (FlxG.touches.list.length > 0)
