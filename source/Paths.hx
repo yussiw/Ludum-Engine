@@ -50,6 +50,9 @@ class Paths
 	public static inline function sound(key:String):String
 		return 'assets/sounds/$key.ogg';
 
+	public static inline function video(key:String):String
+		return 'assets/videos/$key.mp4';
+
 	public static inline function font(key:String):String
 		return 'assets/fonts/$key.ttf';
 
@@ -119,6 +122,23 @@ class Paths
 	}
 	public static function exists(path:String):Bool
 		return FlxG.assets.exists(path);
+	public static function realPath(id:String):Null<String>
+	{
+		#if sys
+		var m:Null<String> = modFile(id);
+		if (m != null)
+			return m;
+		#end
+		try
+		{
+			var p:String = lime.utils.Assets.getPath(id);
+			if (p != null && p != '')
+				return p;
+		}
+		catch (e:Dynamic) {}
+		return exists(id) ? id : null;
+	}
+
 	public static function text(path:String):String
 	{
 		if (!FlxG.assets.exists(path))

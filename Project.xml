@@ -18,6 +18,7 @@
 	<haxelib name="flixel" />
 	<haxelib name="flixel-animate" />
 	<haxelib name="hscript-iris" />
+	<haxelib name="hxvlc" unless="NO_VIDEOS" />
 
 	<!-- Android 8 (API 26) pra cima -->
 	<config:android minimum-sdk-version="26" target-sdk-version="34" />

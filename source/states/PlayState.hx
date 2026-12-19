@@ -26,11 +26,19 @@ import play.Song;
 import play.Week;
 import play.Week.WeekData;
 import play.StrumNote;
+import substates.DialogueSubState;
 import substates.GameOverSubState;
 import substates.PauseSubState;
 import substates.TransitionSubState;
+import substates.VideoSubState;
 
 using StringTools;
+
+typedef CutsceneStep =
+{
+	var kind:String;
+	var id:String;
+}
 
 @:keep
 class PlayState extends FlxState
@@ -40,6 +48,7 @@ class PlayState extends FlxState
 	public static var difficulty:String = 'normal';
 
 	public static var currentWeek:Null<WeekData> = null;
+	public static var skipCutscenes:Bool = false;
 
 	public static function startWeek(id:String):Bool
 	{
@@ -138,6 +147,8 @@ class PlayState extends FlxState
 	var dying:Bool = false;
 	var winActive:Bool = false;
 	var winLeaving:Bool = false;
+	public var inCutscene:Bool = false;
+	var deferred:Array<Void->Void> = [];
 	var winTimer:Float = 0;
 	var eventIndex:Int = 0;
 	var camEventIndex:Int = 0;
@@ -191,7 +202,9 @@ class PlayState extends FlxState
 
 		callScripts('onCreatePost');
 
-		startCountdown();
+		var skipIntro:Bool = skipCutscenes;
+		skipCutscenes = false;
+		beginIntro(skipIntro);
 	}
 
 	function callScripts(fn:String, ?args:Array<Dynamic>):Bool
@@ -434,8 +447,110 @@ class PlayState extends FlxState
 		unspawnNotes.sort((a, b) -> a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0));
 	}
 
-	function startCountdown():Void
+	function beginIntro(skip:Bool):Void
 	{
+		Conductor.songPosition = -Conductor.crochet * 5;
+
+		if (callScripts('onStartCountdown'))
+			return;
+
+		runCutscenes(skip ? [] : cutsceneSteps(false), startCountdown);
+	}
+
+	function cutsceneSteps(atEnd:Bool):Array<CutsceneStep>
+	{
+		var steps:Array<CutsceneStep> = [];
+		var first:Bool = playlistIndex == 0;
+		var last:Bool = playlistIndex + 1 >= playlist.length;
+		var w:Null<WeekData> = currentWeek;
+
+		if (!atEnd)
+		{
+			if (first && w != null)
+				addSteps(steps, w.videoStart, w.dialogueStart);
+			addSteps(steps, song.meta.videoStart, song.meta.dialogueStart);
+		}
+		else
+		{
+			addSteps(steps, song.meta.videoEnd, song.meta.dialogueEnd);
+			if (last && w != null)
+				addSteps(steps, w.videoEnd, w.dialogueEnd);
+		}
+		return steps;
+	}
+
+	function addSteps(steps:Array<CutsceneStep>, video:Null<String>, dialogue:Null<String>):Void
+	{
+		if (video != null && video != '')
+			steps.push({kind: 'video', id: video});
+		if (dialogue != null && dialogue != '')
+			steps.push({kind: 'dialogue', id: dialogue});
+	}
+
+	function runCutscenes(steps:Array<CutsceneStep>, done:Void->Void):Void
+	{
+		if (steps.length == 0)
+		{
+			done();
+			return;
+		}
+		var s:CutsceneStep = steps.shift();
+		var next:Void->Void = function() runCutscenes(steps, done);
+		if (s.kind == 'video')
+			playVideo(s.id, next);
+		else
+			startDialogue(s.id, next);
+	}
+
+	public function startDialogue(id:String, ?onFinish:Void->Void):Void
+	{
+		if (!DialogueSubState.available(id))
+		{
+			trace('dialogo "$id" nao encontrado, pulando');
+			if (onFinish != null)
+				onFinish();
+			return;
+		}
+		openCutscene(function() return new DialogueSubState(id, function() cutsceneClosed(onFinish)));
+	}
+
+	public function playVideo(id:String, ?onFinish:Void->Void):Void
+	{
+		if (!VideoSubState.available(id))
+		{
+			trace(VideoSubState.supported() ? 'video "$id" nao encontrado, pulando' : 'build sem hxvlc, pulando o video "$id"');
+			if (onFinish != null)
+				onFinish();
+			return;
+		}
+		openCutscene(function() return new VideoSubState(id, function() cutsceneClosed(onFinish)));
+	}
+
+	function openCutscene(make:Void->FlxSubState):Void
+	{
+		inCutscene = true;
+		deferred.push(function()
+		{
+			persistentUpdate = false;
+			openSubState(make());
+		});
+	}
+
+	function cutsceneClosed(onFinish:Void->Void):Void
+	{
+		deferred.push(function()
+		{
+			inCutscene = false;
+			persistentUpdate = true;
+			if (onFinish != null)
+				onFinish();
+		});
+	}
+
+	public function startCountdown():Void
+	{
+		if (countingDown || songStarted)
+			return;
 		countingDown = true;
 		countdownTick = 0;
 		Conductor.songPosition = -Conductor.crochet * 5;
@@ -502,6 +617,11 @@ class PlayState extends FlxState
 		FlxG.sound.music.onComplete = null;
 		vocals.stop();
 
+		runCutscenes(cutsceneSteps(true), finishSong);
+	}
+
+	function finishSong():Void
+	{
 		if (playlistIndex + 1 < playlist.length)
 		{
 			playlistIndex++;
@@ -589,6 +709,9 @@ class PlayState extends FlxState
 	{
 		super.update(elapsed);
 
+		if (subState == null && deferred.length > 0)
+			deferred.shift()();
+
 		if (winActive)
 			updateWinScreen(elapsed);
 
@@ -597,7 +720,7 @@ class PlayState extends FlxState
 
 		if (FlxG.keys.justPressed.ESCAPE || FlxG.keys.justPressed.ENTER #if android || FlxG.android.justReleased.BACK #end)
 		{
-			if (!dying && !ending && !winActive)
+			if (!dying && !ending && !winActive && !inCutscene)
 			{
 				persistentUpdate = false;
 				openSubState(new PauseSubState());
@@ -1172,7 +1295,7 @@ class PlayState extends FlxState
 	{
 		super.closeSubState();
 		persistentUpdate = true;
-		if (!dying && songStarted && FlxG.sound.music != null)
+		if (!dying && !ending && !inCutscene && songStarted && FlxG.sound.music != null)
 		{
 			FlxG.sound.music.resume();
 			vocals.resume();

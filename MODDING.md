@@ -22,6 +22,48 @@ Mod novo na pasta nao vira ativo sozinho: escolha no menu. O jogo base sempre fi
 Qualquer script tambem pode ter `onEventTriggered(nome, v1, v2)`.
 
 
+## Dialogos
+`data/dialogue/<id>.json`:
+```json
+{
+  "speed": 0.035,
+  "music": "breakfast",
+  "lines": [
+    { "portrait": "dialogue/portraits/ape", "side": "left", "text": "Ei, voce veio mesmo!" },
+    { "portrait": "dialogue/portraits/ape", "side": "right", "text": "Texto longo quebra a linha sozinho." },
+    { "portrait": "dialogue/portraits/ape", "side": "left", "bubble": "loud", "speed": 0.06, "text": "VALENDO!" }
+  ]
+}
+```
+Tudo e opcional, menos `lines[].text`.
+- Topo: `speed` (segundos por letra), `music` (`music/<nome>.ogg`, toca durante o dialogo), `box` (atlas sparrow do balao, padrao `dialogue/speech_bubble_talking`), `font` (padrao `vcr`), `size`, `color` (ex: `"0xFF000000"`).
+- Por fala: `portrait` (imagem em `images/`), `side` (`left`/`right`), `scale`, `bubble` (`normal`/`loud`), `speed`, `sound` (som em `sounds/` tocado enquanto digita).
+- ENTER, ESPACO, clique ou toque: completa a fala / passa pra proxima. BACKSPACE, ESC ou botao voltar (Android): pula tudo.
+
+## Videos
+Coloque o arquivo em `videos/<id>.mp4` (no jogo base ou no mod). Pula com ENTER, ESPACO, ESC, clique ou toque.
+Precisa da lib `hxvlc` (`haxelib install hxvlc`). Pra compilar sem ela: `-DNO_VIDEOS` (os videos sao ignorados).
+
+## Cutscenes automaticas (sem script)
+Nos campos abaixo coloque o id do dialogo / video. Ordem: video primeiro, depois dialogo.
+- `songs/<musica>/meta.json`: `videoStart`, `dialogueStart` (antes do countdown) e `videoEnd`, `dialogueEnd` (quando a musica termina).
+- `data/weeks/<id>.json`: os mesmos 4 campos. `*Start` roda antes da primeira musica da week, `*End` depois da ultima.
+- Ao reiniciar a musica (pause ou game over) as cutscenes de inicio sao puladas.
+
+## Cutscenes por script
+- `onStartCountdown()`: retorne `Function_Stop` pra segurar o countdown e chame `game.startCountdown()` quando acabar.
+- `startDialogue(id, ?callback)` e `playVideo(id, ?callback)`: o callback roda quando termina. Dialogo ou video que nao existe e pulado (o callback roda mesmo assim).
+```haxe
+function onStartCountdown() {
+  startDialogue('intro', function() game.startCountdown());
+  return Function_Stop;
+}
+function onWeekEnd(week) {
+  playVideo('final', function() game.exitWeek());
+  return Function_Stop;
+}
+```
+
 ## Onde colocar o mod
 - Android: `/storage/emulated/0/.ludumDare47/mods/<meumod>/`
 - Windows: pasta `mods/<meumod>/` ao lado do `.exe`

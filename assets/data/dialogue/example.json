@@ -1,0 +1,9 @@
+{
+  "speed": 0.035,
+  "music": "breakfast",
+  "lines": [
+    { "portrait": "dialogue/portraits/ape", "side": "left", "text": "Ei, você veio mesmo!" },
+    { "portrait": "dialogue/portraits/ape", "side": "right", "text": "Esse texto aparece letra por letra. Aperte ENTER (ou toque na tela) pra completar a fala e avançar." },
+    { "portrait": "dialogue/portraits/ape", "side": "left", "bubble": "loud", "speed": 0.06, "text": "VALENDO!" }
+  ]
+}

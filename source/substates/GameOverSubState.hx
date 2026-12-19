@@ -98,6 +98,7 @@ class GameOverSubState extends FlxSubState
 			{
 				FlxG.camera.fade(FlxColor.BLACK, 1, false, function()
 				{
+					PlayState.skipCutscenes = true;
 					FlxG.switchState(new PlayState());
 				});
 			});

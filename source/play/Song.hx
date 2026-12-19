@@ -40,6 +40,10 @@ typedef MetaData =
 	@:optional var player2:String;
 	@:optional var stage:String;
 	@:optional var icon:String;
+	@:optional var videoStart:String;
+	@:optional var dialogueStart:String;
+	@:optional var videoEnd:String;
+	@:optional var dialogueEnd:String;
 }
 
 class Song

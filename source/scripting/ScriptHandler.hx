@@ -161,6 +161,13 @@ class ScriptHandler
 		globals = new Map();
 		shared = new Map();
 	}
+	static function wrapCallback(cb:Dynamic):Null<Void->Void>
+	{
+		if (cb == null)
+			return null;
+		return function() Reflect.callMethod(null, cb, []);
+	}
+
 	public function setupPlayState(game:PlayState):Void
 	{
 		set('game', game);
@@ -215,6 +222,8 @@ class ScriptHandler
 			var t:FlxText = new FlxText(x, y, width, text, size);
 			return t;
 		});
+		set('startDialogue', function(id:String, ?cb:Dynamic) game.startDialogue(id, wrapCallback(cb)));
+		set('playVideo', function(id:String, ?cb:Dynamic) game.playVideo(id, wrapCallback(cb)));
 		set('playSound', function(name:String, volume:Float = 1) FlxG.sound.play(Paths.sound(name), volume));
 		set('debugPrint', function(x:Dynamic) log('[script] ' + Std.string(x)));
 		set('setShared', function(name:String, value:Dynamic) shared.set(name, value));

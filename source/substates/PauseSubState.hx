@@ -62,6 +62,7 @@ class PauseSubState extends FlxSubState
 			case 1:
 				if (FlxG.sound.music != null)
 					FlxG.sound.music.stop();
+				PlayState.skipCutscenes = true;
 				TransitionSubState.go(new PlayState());
 			default:
 				if (FlxG.sound.music != null)
