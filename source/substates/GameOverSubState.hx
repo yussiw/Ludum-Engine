@@ -11,19 +11,12 @@ import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 import states.PlayState;
 import states.TitleState;
-
-/**
- * Game over do Ludum Dare original: tela preta, "LOSE..." animado embaixo a esquerda e "RESTART?" em cima a direita.
- * (posicoes e escalas medidas no print do jogo original; ajuste nas constantes abaixo)
- */
 class GameOverSubState extends FlxSubState
 {
-	// "LOSE..." (hud/lose, 27 quadros)
+
 	static inline var LOSE_X:Float = 105;
 	static inline var LOSE_Y:Float = 120;
 	static inline var LOSE_SCALE:Float = 0.95;
-
-	// "RESTART?" (hud/restart)
 	static inline var RESTART_X:Float = 508;
 	static inline var RESTART_Y:Float = 62;
 	static inline var RESTART_SCALE:Float = 0.58;
@@ -33,8 +26,6 @@ class GameOverSubState extends FlxSubState
 	var lose:FlxSprite;
 	var restart:FlxSprite;
 	var confirmed:Bool = false;
-
-	// os parametros ficam so por compatibilidade com o PlayState (antes mostrava o bf-dead)
 	public function new(x:Float = 0, y:Float = 0, zoom:Float = 1)
 	{
 		super();
@@ -49,8 +40,6 @@ class GameOverSubState extends FlxSubState
 		FlxG.cameras.add(camOver, false);
 
 		FlxG.sound.play(Paths.sound('gameOverSFX'));
-
-		// tela preta por cima de tudo
 		black = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
 		black.scale.set(FlxG.width, FlxG.height);
 		black.updateHitbox();
@@ -59,8 +48,6 @@ class GameOverSubState extends FlxSubState
 		black.cameras = [camOver];
 		add(black);
 		FlxTween.tween(black, {alpha: 1}, 0.3);
-
-		// LOSE... : toca uma vez e fica no ultimo quadro
 		lose = new FlxSprite(LOSE_X, LOSE_Y);
 		lose.frames = FlxAtlasFrames.fromSparrow(Paths.image('hud/lose'), Paths.xml('hud/lose'));
 		lose.animation.addByPrefix('lose', 'lose... instance 1', 24, false);
@@ -71,8 +58,6 @@ class GameOverSubState extends FlxSubState
 		lose.cameras = [camOver];
 		lose.visible = false;
 		add(lose);
-
-		// RESTART? : aparece em fade
 		restart = new FlxSprite(RESTART_X, RESTART_Y).loadGraphic(Paths.image('hud/restart'));
 		restart.scale.set(RESTART_SCALE, RESTART_SCALE);
 		restart.updateHitbox();
