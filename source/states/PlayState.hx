@@ -14,6 +14,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.ui.FlxBar;
 import flixel.util.FlxColor;
+import flixel.util.FlxSave;
 import flixel.util.FlxSort;
 import play.Character;
 import scripting.ScriptHandler;
@@ -34,11 +35,12 @@ using StringTools;
 @:keep
 class PlayState extends FlxState
 {
-
 	public static var playlist:Array<String> = ['bopeebo', 'fresh'];
 	public static var playlistIndex:Int = 0;
 	public static var difficulty:String = 'normal';
+
 	public static var currentWeek:Null<WeekData> = null;
+
 	public static function startWeek(id:String):Bool
 	{
 		var w:Null<WeekData> = Week.load(id);
@@ -63,50 +65,61 @@ class PlayState extends FlxState
 		difficulty = diff;
 		TransitionSubState.go(new PlayState());
 	}
+
 	static inline var STRUM_Y:Float = 50;
 	static inline var PLAYER_ICON:String = 'bf-old';
-	static inline var GHOST_TAPPING:Bool = false;
+
+	public static var ghostTapping:Bool = false;
+	static var optionsLoaded:Bool = false;
 	static inline var CAM_LERP:Float = 0.04;
 
 	static inline var HEALTH_SICK:Float = 0.04;
 	static inline var HEALTH_GOOD:Float = 0.02;
-	static inline var HEALTH_BAD:Float = -0.06;
-	static inline var HEALTH_SHIT:Float = -0.1;
+	static inline var HEALTH_BAD:Float = 0.0;
+	static inline var HEALTH_SHIT:Float = 0.0;
 	static inline var HEALTH_HOLD:Float = 0.0075;
 	static inline var HEALTH_MISS:Float = -0.06;
 	static inline var HEALTH_GHOST:Float = -0.04;
 	static inline var HEALTH_DROP:Float = -0.04;
 
 	static inline var WIN_FPS:Int = 24;
-	static inline var WIN_SCALE:Float = 0.6;
+	static inline var WIN_SCALE:Float = 1;
 	static inline var WIN_INPUT_DELAY:Float = 1;
+
 	public var song:Song;
 	public var scripts:ScriptHandler;
 	public var songSpeed:Float = 1;
 	var stepHeight:Float = 0;
+
 	public var camGame:FlxCamera;
 	public var camHUD:FlxCamera;
 	public var camFollow:FlxObject;
 	public var defaultCamZoom:Float = 0.9;
 	public var camZooming:Bool = false;
+
 	public var dad:Character;
 	public var bf:Character;
 	public var gf:Character;
 	public var gfSpeed:Int = 1;
+
 	var unspawnNotes:Array<Note> = [];
 	var spawnIndex:Int = 0;
 	var liveNotes:Array<Note> = [];
 	public var strumGroup:FlxTypedGroup<StrumNote>;
 	public var playerStrums:Array<StrumNote> = [];
 	public var opponentStrums:Array<StrumNote> = [];
+
+	public var opponentStrumAnims:Bool = false;
 	var sustainGroup:FlxTypedGroup<Note>;
 	var noteGroup:FlxTypedGroup<Note>;
+
 	public var healthBarBG:FlxSprite;
 	public var healthBar:FlxBar;
 	public var iconP1:HealthIcon;
 	public var iconP2:HealthIcon;
 	var iconScale:Float = 1;
 	var comboGroup:FlxTypedGroup<FlxSprite>;
+
 	public var health:Float = 1;
 
 	public var combo:Int = 0;
@@ -136,6 +149,7 @@ class PlayState extends FlxState
 	override public function create():Void
 	{
 		super.create();
+
 		Note.resetCache();
 		StrumNote.resetCache();
 
@@ -149,6 +163,7 @@ class PlayState extends FlxState
 		persistentDraw = true;
 		TransitionSubState.openIn(this);
 
+		loadOptions();
 		song = new Song(playlist[playlistIndex], difficulty);
 		Conductor.changeBPM(song.bpm);
 		Conductor.songPosition = 0;
@@ -159,6 +174,7 @@ class PlayState extends FlxState
 		camHUD = new FlxCamera();
 		camHUD.bgColor = FlxColor.TRANSPARENT;
 		FlxG.cameras.add(camHUD, false);
+
 		scripts = new ScriptHandler();
 		scripts.setupPlayState(this);
 		scripts.loadFolder('assets/scripts');
@@ -177,6 +193,7 @@ class PlayState extends FlxState
 
 		startCountdown();
 	}
+
 	function callScripts(fn:String, ?args:Array<Dynamic>):Bool
 		return scripts != null ? scripts.call(fn, args) : false;
 
@@ -190,6 +207,7 @@ class PlayState extends FlxState
 		}
 		super.destroy();
 	}
+
 	function buildStage(name:String):Void
 	{
 		var st:Dynamic = Paths.parseJson(Paths.json('stages/$name'));
@@ -220,6 +238,7 @@ class PlayState extends FlxState
 
 		gf = new Character(st.gf[0] + gdx, st.gf[1] + gdy, gfId);
 		gf.scrollFactor.set(0.95, 0.95);
+
 		var pod:FlxSprite = new FlxSprite().loadGraphic(Paths.image('characters/gf/podium'));
 		var pj:Dynamic = st.podium;
 		var offX:Float = (pj != null && pj.offsetX != null) ? pj.offsetX : 0;
@@ -234,7 +253,6 @@ class PlayState extends FlxState
 		pod.active = false;
 		if (gf.hasLayerPasses())
 		{
-
 			gf.visible = false;
 			add(new LayerPass(gf, 2));
 			add(pod);
@@ -346,6 +364,7 @@ class PlayState extends FlxState
 		healthBar.createFilledBar(FlxColor.fromRGB(255, 0, 0), FlxColor.fromRGB(102, 255, 51));
 		healthBar.cameras = [camHUD];
 		add(healthBar);
+
 		iconP1 = new HealthIcon(PLAYER_ICON);
 		iconP1.flipX = true;
 		iconP2 = new HealthIcon(dad.icon);
@@ -414,6 +433,7 @@ class PlayState extends FlxState
 
 		unspawnNotes.sort((a, b) -> a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0));
 	}
+
 	function startCountdown():Void
 	{
 		countingDown = true;
@@ -490,12 +510,14 @@ class PlayState extends FlxState
 		else
 		{
 			playlistIndex = 0;
+
 			var weekId:String = currentWeek != null ? currentWeek.id : '';
 			if (callScripts('onWeekEnd', [weekId]))
 				return;
 			exitWeek();
 		}
 	}
+
 	public function exitWeek():Void
 	{
 		playlistIndex = 0;
@@ -503,11 +525,13 @@ class PlayState extends FlxState
 		if (next != null && next != '' && startWeek(next))
 			return;
 		currentWeek = null;
+
 		if (Week.winScreenEnabled() && showWinScreen())
 			return;
 
 		TransitionSubState.go(new TitleState());
 	}
+
 	public function showWinScreen():Bool
 	{
 		if (winActive)
@@ -560,12 +584,16 @@ class PlayState extends FlxState
 			TransitionSubState.go(new TitleState());
 		}
 	}
+
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
 
 		if (winActive)
 			updateWinScreen(elapsed);
+
+		if (FlxG.keys.justPressed.G && !dying && !ending && !winActive)
+			toggleGhostTapping();
 
 		if (FlxG.keys.justPressed.ESCAPE || FlxG.keys.justPressed.ENTER #if android || FlxG.android.justReleased.BACK #end)
 		{
@@ -672,6 +700,7 @@ class PlayState extends FlxState
 			dad.dance();
 		if (!bf.isSinging() && !busy(bf))
 			bf.dance();
+
 		if (songStarted && curSection >= 0 && song.chart.notes[curSection].mustHitSection && curBeat % 4 == 3)
 			endOfSequence();
 	}
@@ -738,6 +767,7 @@ class PlayState extends FlxState
 			default: null;
 		}
 	}
+
 	function spawnNotes():Void
 	{
 		var window:Float = (FlxG.height + 250) / (0.45 * songSpeed);
@@ -770,6 +800,7 @@ class PlayState extends FlxState
 			if (n.isSustainNote)
 				n.x += (Note.SWAG_WIDTH - n.width) * 0.5;
 			n.updateHitState(pos);
+
 			if (!n.mustPress)
 			{
 				if (pos >= n.strumTime)
@@ -782,6 +813,7 @@ class PlayState extends FlxState
 					n.clipToStrum(strum.y);
 				continue;
 			}
+
 			if (n.isSustainNote && (n.wasGoodHit || keysHeld[n.noteData]) && n.sustainActive)
 				n.clipToStrum(strum.y);
 
@@ -813,7 +845,6 @@ class PlayState extends FlxState
 		}
 		else if (n.sustainActive)
 		{
-
 			if (n.parent != null)
 			{
 				if (n.parent.wasGoodHit)
@@ -836,21 +867,61 @@ class PlayState extends FlxState
 			dad.holdTimer = 0;
 		}
 
-		var s:StrumNote = opponentStrums[n.noteData];
-		s.playAnim('confirm', true);
-		s.resetTimer = 0.15;
+		if (opponentStrumAnims)
+		{
+			var s:StrumNote = opponentStrums[n.noteData];
+			s.playAnim('confirm', true);
+			s.resetTimer = 0.15;
+		}
 
 		vocals.volume = 1;
 	}
+
+	static function loadOptions():Void
+	{
+		if (optionsLoaded)
+			return;
+		optionsLoaded = true;
+		try
+		{
+			var sv:FlxSave = new FlxSave();
+			if (sv.bind('ludumengine_options'))
+				ghostTapping = sv.data.ghostTapping == true;
+			sv.close();
+		}
+		catch (_:Dynamic) {}
+	}
+
+	static function saveOptions():Void
+	{
+		try
+		{
+			var sv:FlxSave = new FlxSave();
+			if (sv.bind('ludumengine_options'))
+			{
+				sv.data.ghostTapping = ghostTapping;
+				sv.flush();
+			}
+			sv.close();
+		}
+		catch (_:Dynamic) {}
+	}
+
+	function toggleGhostTapping():Void
+	{
+		ghostTapping = !ghostTapping;
+		saveOptions();
+	}
+
 	function readInput():Void
 	{
 		var k = FlxG.keys;
 		keysHeld = [k.anyPressed([A, LEFT]), k.anyPressed([S, DOWN]), k.anyPressed([W, UP]), k.anyPressed([D, RIGHT])];
 		keysPressed = [k.anyJustPressed([A, LEFT]), k.anyJustPressed([S, DOWN]), k.anyJustPressed([W, UP]), k.anyJustPressed([D, RIGHT])];
 		keysReleased = [k.anyJustReleased([A, LEFT]), k.anyJustReleased([S, DOWN]), k.anyJustReleased([W, UP]), k.anyJustReleased([D, RIGHT])];
+
 		for (t in FlxG.touches.list)
 		{
-
 			#if (flixel >= "5.9.0")
 			var tx:Float = t.gameX;
 			#else
@@ -870,6 +941,7 @@ class PlayState extends FlxState
 	{
 		var anyHold:Bool = keysHeld.contains(true);
 		var anyPress:Bool = keysPressed.contains(true);
+
 		if (anyHold)
 		{
 			for (n in liveNotes.copy())
@@ -878,6 +950,7 @@ class PlayState extends FlxState
 					hitNote(n);
 			}
 		}
+
 		if (anyPress)
 		{
 			var possible:Array<Note> = [null, null, null, null];
@@ -906,10 +979,11 @@ class PlayState extends FlxState
 
 				if (possible[dir] != null)
 					hitNote(possible[dir]);
-				else if (!GHOST_TAPPING)
+				else if (!ghostTapping)
 					noteMiss(dir, true);
 			}
 		}
+
 		if (bf.holdTimer > Conductor.stepCrochet * 4 * 0.001 && !anyHold && bf.isSinging() && !bf.curAnimName().endsWith('miss'))
 			bf.dance();
 
@@ -976,6 +1050,7 @@ class PlayState extends FlxState
 		bf.playAnim('sing' + Note.DIRS[dir] + 'miss', true);
 		vocals.volume = 0;
 	}
+
 	function endOfSequence():Void
 	{
 		if (combo <= 0 || sectionHits == 0)
@@ -1053,6 +1128,7 @@ class PlayState extends FlxState
 		comboGroup.remove(s, true);
 		s.destroy();
 	}
+
 	inline function decay(target:Float, cur:Float, rate:Float, elapsed:Float):Float
 		return target + (cur - target) * Math.pow(rate, elapsed * 60);
 
@@ -1081,6 +1157,7 @@ class PlayState extends FlxState
 		iconP1.setLosing(pct < 20);
 		iconP2.setLosing(pct > 80);
 	}
+
 	override function openSubState(subState:FlxSubState):Void
 	{
 		if (subState is PauseSubState && FlxG.sound.music != null)
