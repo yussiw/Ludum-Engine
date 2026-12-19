@@ -1,12 +1,12 @@
 {
- "zoom": 1,
+ "zoom": 1.04,
  "bf": [
   770,
-  400
+  395
  ],
  "dad": [
   100,
-  8
+  20
  ],
  "objects": [
   {
@@ -37,7 +37,7 @@
   130
  ],
  "podium": {
-  "offsetX": 270,
-  "offsetY": 80
+  "offsetX": 70,
+  "offsetY": 60
  }
 }
