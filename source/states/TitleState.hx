@@ -7,7 +7,10 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
+import play.Week;
+import substates.ModsMenuSubState;
 import substates.TransitionSubState;
+import util.Pointer;
 
 class TitleState extends FlxState
 {
@@ -35,12 +38,28 @@ class TitleState extends FlxState
 	var logoBl:FlxSprite;
 	var transitioning:Bool = false;
 
+	// gesto no celular: deslizar da direita pra esquerda abre o menu de mods; toque curto inicia
+	static inline var SWIPE_MIN:Float = 120;
+	static inline var TAP_MAX:Float = 30;
+	var pressing:Bool = false;
+	var sx:Float = 0;
+	var sy:Float = 0;
+	var cx:Float = 0;
+	var cy:Float = 0;
+
 	override public function create():Void
 	{
 		super.create();
 
 		// mods (Windows: mods/ ao lado do jogo; Android: .ludumDare47/mods na raiz)
 		Paths.initMods();
+
+		// trocou de mod no menu: descarta as imagens do mod anterior antes de carregar as novas
+		if (Paths.needsCacheClear)
+		{
+			FlxG.bitmap.clearCache();
+			Paths.needsCacheClear = false;
+		}
 
 		if (booted)
 			TransitionSubState.openIn(this);
@@ -67,25 +86,69 @@ class TitleState extends FlxState
 		FlxG.sound.playMusic(Paths.music(FREAKY_MUSIC), 1);
 	}
 
+	function openMods():Void
+	{
+		pressing = false;
+		openSubState(new ModsMenuSubState());
+	}
+
+	function startGame():Void
+	{
+		transitioning = true;
+
+		// para a musica do titulo pra nao sobrepor o titleShoot
+		if (FlxG.sound.music != null)
+			FlxG.sound.music.stop();
+
+		FlxG.sound.play(Paths.music(ENTER_SOUND));
+		FlxG.camera.flash(FlxColor.WHITE, FLASH_DURATION);
+
+		new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
+		{
+			// a week inicial vem de data/title.json (do mod ativo, ou do jogo base)
+			if (!PlayState.startWeek(Week.titleWeekId()))
+				PlayState.startPlaylist(['bopeebo', 'fresh'], 'normal');
+		});
+	}
+
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
 
-		if ((FlxG.keys.justPressed.ENTER || FlxG.mouse.justPressed || FlxG.touches.justStarted().length > 0) && !transitioning)
+		if (transitioning)
+			return;
+
+		if (FlxG.keys.justPressed.M)
 		{
-			transitioning = true;
+			openMods();
+			return;
+		}
+		if (FlxG.keys.justPressed.ENTER)
+		{
+			startGame();
+			return;
+		}
 
-			// para a musica do titulo pra nao sobrepor o titleShoot
-			if (FlxG.sound.music != null)
-				FlxG.sound.music.stop();
-
-			FlxG.sound.play(Paths.music(ENTER_SOUND));
-			FlxG.camera.flash(FlxColor.WHITE, FLASH_DURATION);
-
-			new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
+		if (Pointer.read())
+		{
+			if (!pressing)
 			{
-				PlayState.startPlaylist(['bopeebo', 'fresh'], 'normal');
-			});
+				pressing = true;
+				sx = Pointer.x;
+				sy = Pointer.y;
+			}
+			cx = Pointer.x;
+			cy = Pointer.y;
+		}
+		else if (pressing)
+		{
+			pressing = false;
+			var dx:Float = cx - sx;
+			var dy:Float = cy - sy;
+			if (dx < -SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5)
+				openMods();
+			else if (Math.abs(dx) < TAP_MAX && Math.abs(dy) < TAP_MAX)
+				startGame();
 		}
 	}
 }
