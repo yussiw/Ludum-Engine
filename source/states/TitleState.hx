@@ -3,6 +3,9 @@ package states;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;
+#if android
+import flixel.input.android.FlxAndroidKey;
+#end
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
@@ -46,6 +49,9 @@ class TitleState extends FlxState
 	override public function create():Void
 	{
 		super.create();
+		#if android
+		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
+		#end
 		Paths.initMods();
 		if (Paths.needsCacheClear)
 		{
