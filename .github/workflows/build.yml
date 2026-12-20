@@ -2,13 +2,27 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      plataforma:
+        description: Qual plataforma compilar
+        type: choice
+        options:
+          - ambos
+          - windows
+          - android
+        default: ambos
 
 env:
   HAXE_VERSION: 4.3.7
+  HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcpp_cache
 
 jobs:
   windows:
+    if: ${{ inputs.plataforma != 'android' }}
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -16,8 +30,23 @@ jobs:
         with:
           haxe-version: ${{ env.HAXE_VERSION }}
 
+      - name: Cache das bibliotecas
+        uses: actions/cache@v4
+        with:
+          path: .haxelib
+          key: haxelib-windows-v1
+
+      - name: Cache da compilacao C++
+        uses: actions/cache@v4
+        with:
+          path: .hxcpp_cache
+          key: hxcpp-windows-${{ github.sha }}
+          restore-keys: hxcpp-windows-
+
       - name: Instalar bibliotecas
         run: |
+          mkdir -p .haxelib
+          haxelib setup "$GITHUB_WORKSPACE/.haxelib"
           haxelib install lime --quiet
           haxelib install openfl --quiet
           haxelib install flixel --quiet
@@ -37,6 +66,7 @@ jobs:
           path: export/release/windows/bin
 
   android:
+    if: ${{ inputs.plataforma != 'windows' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,19 +83,34 @@ jobs:
         id: ndk
         with:
           ndk-version: r21e
+          local-cache: true
 
       - uses: krdlab/setup-haxe@v1
         with:
           haxe-version: ${{ env.HAXE_VERSION }}
 
+      - name: Cache das bibliotecas
+        uses: actions/cache@v4
+        with:
+          path: .haxelib
+          key: haxelib-android-v1
+
+      - name: Cache da compilacao C++
+        uses: actions/cache@v4
+        with:
+          path: .hxcpp_cache
+          key: hxcpp-android-${{ github.sha }}
+          restore-keys: hxcpp-android-
+
       - name: Instalar bibliotecas
         run: |
+          mkdir -p .haxelib
+          haxelib setup "$GITHUB_WORKSPACE/.haxelib"
           haxelib install lime --quiet
           haxelib install openfl --quiet
           haxelib install flixel --quiet
           haxelib install flixel-animate --quiet
           haxelib install hscript-iris --quiet
-          haxelib install hxvlc --quiet
           haxelib install hxcpp --quiet
           haxelib run lime setup -alias -y
           haxelib run lime config ANDROID_SDK $ANDROID_HOME
@@ -81,63 +126,9 @@ jobs:
         run: |
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ludum.keystore"
           sed -i "s|</project>|<certificate path=\"$RUNNER_TEMP/ludum.keystore\" password=\"$KS_PASS\" alias=\"ludum\" alias-password=\"$KS_PASS\" />\n</project>|" Project.xml
-          haxelib run lime build android -final -arm64
+          haxelib run lime build android -final -arm64 -DNO_VIDEOS
 
       - uses: actions/upload-artifact@v4
         with:
           name: LudumEngine-android
           path: export/release/android/bin/app/build/outputs/apk/**/*.apk
-
-  cleanup:
-    name: Limpar artifacts antigos
-    runs-on: ubuntu-latest
-    needs: [windows, android]
-    if: always() && needs.windows.result == 'success' && needs.android.result == 'success'
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      - name: Manter somente o último Windows e Android
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const artifacts = await github.paginate(
-              github.rest.actions.listArtifactsForRepo,
-              { owner, repo, per_page: 100 }
-            );
-
-            const keepNames = new Set([
-              "LudumEngine-windows",
-              "LudumEngine-android"
-            ]);
-
-            const latest = new Map();
-            for (const artifact of artifacts) {
-              if (!keepNames.has(artifact.name) || artifact.expired) continue;
-              const current = latest.get(artifact.name);
-              if (!current || new Date(artifact.created_at) > new Date(current.created_at)) {
-                latest.set(artifact.name, artifact);
-              }
-            }
-
-            let deleted = 0;
-            for (const artifact of artifacts) {
-              const retained = latest.get(artifact.name);
-              if (retained && retained.id === artifact.id) continue;
-
-              await github.rest.actions.deleteArtifact({
-                owner,
-                repo,
-                artifact_id: artifact.id
-              });
-              deleted++;
-              core.info(`Deleted ${artifact.name} (${artifact.id})`);
-            }
-
-            for (const name of keepNames) {
-              if (!latest.has(name)) core.warning(`No valid artifact found for ${name}`);
-              else core.info(`Keeping ${latest.get(name).name} (${latest.get(name).id})`);
-            }
-
-            core.info(`Cleanup complete. Deleted ${deleted} old/extra artifacts.`);
