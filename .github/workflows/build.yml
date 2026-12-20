@@ -132,3 +132,57 @@ jobs:
         with:
           name: LudumEngine-android
           path: export/release/android/bin/app/build/outputs/apk/**/*.apk
+
+  cleanup:
+    name: Limpar artifacts antigos
+    runs-on: ubuntu-latest
+    needs: [windows, android]
+    if: always() && (needs.windows.result == 'success' || needs.windows.result == 'skipped') && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.windows.result == 'success' || needs.android.result == 'success')
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Manter somente o último Windows e Android
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+
+            const keepNames = new Set([
+              "LudumEngine-windows",
+              "LudumEngine-android"
+            ]);
+
+            const latest = new Map();
+            for (const artifact of artifacts) {
+              if (!keepNames.has(artifact.name) || artifact.expired) continue;
+              const current = latest.get(artifact.name);
+              if (!current || new Date(artifact.created_at) > new Date(current.created_at)) {
+                latest.set(artifact.name, artifact);
+              }
+            }
+
+            let deleted = 0;
+            for (const artifact of artifacts) {
+              const retained = latest.get(artifact.name);
+              if (retained && retained.id === artifact.id) continue;
+
+              await github.rest.actions.deleteArtifact({
+                owner,
+                repo,
+                artifact_id: artifact.id
+              });
+              deleted++;
+              core.info(`Deleted ${artifact.name} (${artifact.id})`);
+            }
+
+            for (const name of keepNames) {
+              if (!latest.has(name)) core.warning(`No valid artifact found for ${name}`);
+              else core.info(`Keeping ${latest.get(name).name} (${latest.get(name).id})`);
+            }
+
+            core.info(`Cleanup complete. Deleted ${deleted} old/extra artifacts.`);
