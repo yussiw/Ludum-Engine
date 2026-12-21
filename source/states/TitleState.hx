@@ -62,9 +62,10 @@ class TitleState extends FlxState
 		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
 		#end
 		Paths.initMods();
-		// Pega o fundo da build antes de limpar ela
+		// Build com menu continua ativa; as outras sao limpas
+		if (BuildManager.current != null && !BuildManager.current.menu)
+			BuildManager.current = null;
 		var menuBg:Null<String> = BuildManager.current != null ? BuildManager.current.menuBg : null;
-		BuildManager.current = null;
 		if (Paths.needsCacheClear)
 		{
 			FlxG.bitmap.clearCache();
@@ -163,7 +164,12 @@ class TitleState extends FlxState
 
 		new FlxTimer().start(SWITCH_DELAY, function(tmr:FlxTimer)
 		{
-
+			var build = BuildManager.current;
+			if (build != null)
+			{
+				PlayState.startPlaylist(build.songs, build.difficulty);
+				return;
+			}
 			if (!PlayState.startWeek(Week.titleWeekId()))
 				PlayState.startPlaylist(['bopeebo', 'fresh'], 'normal');
 		});
@@ -175,6 +181,14 @@ class TitleState extends FlxState
 
 		if (transitioning)
 			return;
+
+		// Sai da build e volta pro menu padrao
+		if (BuildManager.current != null && (FlxG.keys.justPressed.ESCAPE #if android || FlxG.android.justReleased.BACK #end))
+		{
+			BuildManager.current = null;
+			FlxG.resetState();
+			return;
+		}
 
 		if (FlxG.keys.justPressed.M)
 		{
