@@ -12,6 +12,8 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 import macros.GitMacro;
+import play.BuildManager;
+import substates.BuildsMenuSubState;
 import play.Week;
 import substates.ModsMenuSubState;
 import substates.TransitionSubState;
@@ -57,6 +59,7 @@ class TitleState extends FlxState
 		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
 		#end
 		Paths.initMods();
+		BuildManager.current = null;
 		if (Paths.needsCacheClear)
 		{
 			FlxG.bitmap.clearCache();
@@ -114,6 +117,13 @@ class TitleState extends FlxState
 		openSubState(new ModsMenuSubState());
 	}
 
+	function openBuilds():Void
+	{
+		pressing = false;
+		persistentUpdate = false;
+		openSubState(new BuildsMenuSubState());
+	}
+
 	function startGame():Void
 	{
 		transitioning = true;
@@ -143,6 +153,11 @@ class TitleState extends FlxState
 			openMods();
 			return;
 		}
+		if (FlxG.keys.justPressed.B)
+		{
+			openBuilds();
+			return;
+		}
 		if (FlxG.keys.justPressed.ENTER)
 		{
 			startGame();
@@ -167,6 +182,8 @@ class TitleState extends FlxState
 			var dy:Float = cy - sy;
 			if (dx < -SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5)
 				openMods();
+			else if (dx > SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5)
+				openBuilds();
 			else if (Math.abs(dx) < TAP_MAX && Math.abs(dy) < TAP_MAX)
 				startGame();
 		}

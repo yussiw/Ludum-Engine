@@ -16,6 +16,7 @@ import flixel.ui.FlxBar;
 import flixel.util.FlxColor;
 import flixel.util.FlxSave;
 import flixel.util.FlxSort;
+import play.BuildManager;
 import play.Character;
 import scripting.ScriptHandler;
 import play.Conductor;
@@ -194,6 +195,9 @@ class PlayState extends FlxState
 		callScripts('onCreate');
 
 		var stageName:String = song.chart.stage != null ? song.chart.stage : (song.meta.stage != null ? song.meta.stage : 'default');
+		var build = BuildManager.current;
+		if (build != null && build.stage != null)
+			stageName = build.stage;
 		buildStage(stageName);
 		buildCamera();
 		buildStrums();
@@ -252,30 +256,33 @@ class PlayState extends FlxState
 		gf = new Character(st.gf[0] + gdx, st.gf[1] + gdy, gfId);
 		gf.scrollFactor.set(0.95, 0.95);
 
-		var pod:FlxSprite = new FlxSprite().loadGraphic(Paths.image('characters/gf/podium'));
-		var pj:Dynamic = st.podium;
-		var offX:Float = (pj != null && pj.offsetX != null) ? pj.offsetX : 0;
-		var offY:Float = (pj != null && pj.offsetY != null) ? pj.offsetY : 0;
+		if (BuildManager.current == null || BuildManager.current.gf)
+		{
+			var pod:FlxSprite = new FlxSprite().loadGraphic(Paths.image('characters/gf/podium'));
+			var pj:Dynamic = st.podium;
+			var offX:Float = (pj != null && pj.offsetX != null) ? pj.offsetX : 0;
+			var offY:Float = (pj != null && pj.offsetY != null) ? pj.offsetY : 0;
 
-		var podX:Float = (pj != null && pj.x != null) ? pj.x : -18;
-		var podY:Float = (pj != null && pj.y != null) ? pj.y : 267;
-		pod.x = gf.x + podX + offX;
-		pod.y = gf.y + podY + offY;
-		pod.scrollFactor.set(0.95, 0.95);
-		pod.antialiasing = true;
-		pod.active = false;
-		if (gf.hasLayerPasses())
-		{
-			gf.visible = false;
-			add(new LayerPass(gf, 2));
-			add(pod);
-			add(gf);
-			add(new LayerPass(gf, 1));
-		}
-		else
-		{
-			add(pod);
-			add(gf);
+			var podX:Float = (pj != null && pj.x != null) ? pj.x : -18;
+			var podY:Float = (pj != null && pj.y != null) ? pj.y : 267;
+			pod.x = gf.x + podX + offX;
+			pod.y = gf.y + podY + offY;
+			pod.scrollFactor.set(0.95, 0.95);
+			pod.antialiasing = true;
+			pod.active = false;
+			if (gf.hasLayerPasses())
+			{
+				gf.visible = false;
+				add(new LayerPass(gf, 2));
+				add(pod);
+				add(gf);
+				add(new LayerPass(gf, 1));
+			}
+			else
+			{
+				add(pod);
+				add(gf);
+			}
 		}
 
 		dad = new Character(st.dad[0], st.dad[1], p2);
@@ -454,7 +461,7 @@ class PlayState extends FlxState
 		if (callScripts('onStartCountdown'))
 			return;
 
-		runCutscenes(skip ? [] : cutsceneSteps(false), startCountdown);
+		runCutscenes(skip || BuildManager.current != null ? [] : cutsceneSteps(false), startCountdown);
 	}
 
 	function cutsceneSteps(atEnd:Bool):Array<CutsceneStep>
@@ -617,7 +624,7 @@ class PlayState extends FlxState
 		FlxG.sound.music.onComplete = null;
 		vocals.stop();
 
-		runCutscenes(cutsceneSteps(true), finishSong);
+		runCutscenes(BuildManager.current != null ? [] : cutsceneSteps(true), finishSong);
 	}
 
 	function finishSong():Void
@@ -630,6 +637,13 @@ class PlayState extends FlxState
 		else
 		{
 			playlistIndex = 0;
+
+			var build = BuildManager.current;
+			if (build != null)
+			{
+				TransitionSubState.go(build.menu ? new TitleState() : new PlayState());
+				return;
+			}
 
 			var weekId:String = currentWeek != null ? currentWeek.id : '';
 			if (callScripts('onWeekEnd', [weekId]))
@@ -746,10 +760,13 @@ class PlayState extends FlxState
 		updateCameraZoom(elapsed);
 		updateIcons(elapsed);
 
+		if (health < 0)
+			health = 0;
 		if (health > 2)
 			health = 2;
 
-		if (health <= 0 && !dying && !ending && !winActive)
+		if (health <= 0 && !dying && !ending && !winActive
+			&& (BuildManager.current == null || BuildManager.current.gameover))
 			gameOver();
 	}
 
@@ -859,7 +876,7 @@ class PlayState extends FlxState
 			{
 				case 'Play Anim':
 					var c:Character = charByRef(e.v1);
-					if (c != null)
+					if (c != null && (e.v2 != 'hey' || BuildManager.current == null || BuildManager.current.hey))
 						c.playAnim(e.v2, true, true);
 				case 'Set GF Speed':
 					var v:Null<Int> = Std.parseInt(e.v1);
@@ -970,12 +987,13 @@ class PlayState extends FlxState
 		{
 			if (n.parent != null)
 			{
-				if (n.parent.wasGoodHit)
+				if (n.parent.wasGoodHit && missesOn())
 					health += HEALTH_DROP;
 				for (c in n.parent.children)
 					c.setInactive();
 			}
-			vocals.volume = 0;
+			if (missesOn())
+				vocals.volume = 0;
 		}
 	}
 
@@ -1159,8 +1177,13 @@ class PlayState extends FlxState
 			removeNote(n);
 	}
 
+	inline function missesOn():Bool
+		return BuildManager.current == null || BuildManager.current.misses;
+
 	function noteMiss(dir:Int, ghost:Bool):Void
 	{
+		if (!missesOn())
+			return;
 		callScripts('onNoteMiss', [dir, ghost]);
 		health += ghost ? HEALTH_GHOST : HEALTH_MISS;
 
@@ -1179,7 +1202,7 @@ class PlayState extends FlxState
 		if (combo <= 0 || sectionHits == 0)
 			return;
 
-		if (sectionMisses == 0)
+		if (sectionMisses == 0 && (BuildManager.current == null || BuildManager.current.hey))
 			bf.playAnim('hey', true, true);
 		vocals.volume = 1;
 
@@ -1188,6 +1211,15 @@ class PlayState extends FlxState
 
 	function showCombo():Void
 	{
+		if (BuildManager.current != null && BuildManager.current.comboStyle == 'text')
+		{
+			var t:flixel.text.FlxText = new flixel.text.FlxText(FlxG.width * 0.75, FlxG.height / 2, 0, Std.string(combo), 48);
+			t.scrollFactor.set();
+			comboGroup.add(t);
+			FlxTween.tween(t, {alpha: 0}, 0.2, {startDelay: Conductor.crochet / 1000, onComplete: function(_) killCombo(t)});
+			return;
+		}
+
 		var rating:String = 'shit';
 		if (combo > 60)
 			rating = 'sick';

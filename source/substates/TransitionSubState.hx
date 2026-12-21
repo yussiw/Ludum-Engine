@@ -19,6 +19,11 @@ class TransitionSubState extends FlxSubState
 	{
 		if (busy)
 			return;
+		if (skip())
+		{
+			FlxG.switchState(next);
+			return;
+		}
 		busy = true;
 		var from:FlxState = FlxG.state;
 		while (from.subState != null)
@@ -33,10 +38,15 @@ class TransitionSubState extends FlxSubState
 	public static function openIn(state:FlxState, duration:Float = IN_TIME):Void
 	{
 		busy = false;
+		if (skip())
+			return;
 		state.persistentUpdate = true;
 		state.persistentDraw = true;
 		state.openSubState(new TransitionSubState(true, duration));
 	}
+
+	static inline function skip():Bool
+		return play.BuildManager.current != null && !play.BuildManager.current.transition;
 
 	var isIn:Bool;
 	var duration:Float;

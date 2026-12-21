@@ -1,0 +1,12 @@
+{
+  "songs": ["bopeebo", "fresh"],
+  "difficulty": "normal",
+  "stage": "sketch",
+  "gf": false,
+  "hey": false,
+  "transition": false,
+  "menu": false,
+  "comboStyle": "text",
+  "gameover": false,
+  "misses": false
+}
