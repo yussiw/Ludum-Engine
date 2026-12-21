@@ -4,6 +4,6 @@
   "dad": [100, 20],
   "gf": [370, 130],
   "objects": [
-    { "image": "stages/bgSketch", "x": -450, "y": -350, "scroll": 1, "scale": 2.5 }
+    { "image": "stages/bgSketch", "x": -460, "y": -120, "scroll": 0.93, "scale": 2.3 }
   ]
 }
