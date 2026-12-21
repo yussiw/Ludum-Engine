@@ -30,6 +30,9 @@ class TitleState extends FlxState
 	static inline var BG_X:Float = 0;
 	static inline var BG_Y:Float = -30;
 
+	static inline var CHECKER_SIZE:Int = 40;
+	static inline var CHECKER_GRAY:Int = 0xFFD8DAD9;
+
 	static inline var LOGO_TOP_Y:Float = 116;
 	static inline var LOGO_BOUNCE_DISTANCE:Float = 50;
 	static inline var LOGO_BOUNCE_TIME:Float = 0.6;
@@ -59,6 +62,8 @@ class TitleState extends FlxState
 		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
 		#end
 		Paths.initMods();
+		// Pega o fundo da build antes de limpar ela
+		var menuBg:Null<String> = BuildManager.current != null ? BuildManager.current.menuBg : null;
 		BuildManager.current = null;
 		if (Paths.needsCacheClear)
 		{
@@ -70,11 +75,16 @@ class TitleState extends FlxState
 			TransitionSubState.openIn(this);
 		booted = true;
 
-		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image(BG_IMAGE));
-		bg.scale.set(BG_SCALE, BG_SCALE);
-		bg.updateHitbox();
-		bg.setPosition(BG_X, BG_Y + VIDEO_Y_OFFSET);
-		add(bg);
+		if (menuBg == 'checker')
+			add(makeChecker());
+		else
+		{
+			var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image(BG_IMAGE));
+			bg.scale.set(BG_SCALE, BG_SCALE);
+			bg.updateHitbox();
+			bg.setPosition(BG_X, BG_Y + VIDEO_Y_OFFSET);
+			add(bg);
+		}
 
 		var topY:Float = LOGO_TOP_Y + VIDEO_Y_OFFSET;
 
@@ -109,6 +119,24 @@ class TitleState extends FlxState
 		add(versionText);
 
 		FlxG.sound.playMusic(Paths.music(FREAKY_MUSIC), 1);
+	}
+	function makeChecker():FlxSprite
+	{
+		var bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.WHITE, true);
+		var cell:openfl.geom.Rectangle = new openfl.geom.Rectangle(0, 0, CHECKER_SIZE, CHECKER_SIZE);
+		for (row in 0...Math.ceil(FlxG.height / CHECKER_SIZE))
+		{
+			for (col in 0...Math.ceil(FlxG.width / CHECKER_SIZE))
+			{
+				if ((row + col) % 2 != 0)
+					continue;
+				cell.x = col * CHECKER_SIZE;
+				cell.y = row * CHECKER_SIZE;
+				bg.pixels.fillRect(cell, CHECKER_GRAY);
+			}
+		}
+		bg.dirty = true;
+		return bg;
 	}
 
 	function openMods():Void
