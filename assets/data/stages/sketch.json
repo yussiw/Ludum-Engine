@@ -3,6 +3,7 @@
   "bf": [770, 395],
   "dad": [100, 20],
   "gf": [370, 130],
+ "podium": { "offsetX": 70, "offsetY": 60 }
   "objects": [
     { "image": "stages/bgSketch", "x": -460, "y": -120, "scroll": 0.93, "scale": 2.3 }
   ]
