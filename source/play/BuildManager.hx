@@ -87,7 +87,10 @@ class BuildManager
 			healthBar: get(j, 'healthBar', true),
 			menuBg: get(j, 'menuBg', null)
 		};
-		states.PlayState.startPlaylist(current.songs, current.difficulty);
+		if (current.menu)
+			substates.TransitionSubState.go(new states.TitleState());
+		else
+			states.PlayState.startPlaylist(current.songs, current.difficulty);
 		return true;
 	}
 }
