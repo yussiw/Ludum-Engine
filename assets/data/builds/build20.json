@@ -9,5 +9,6 @@
   "comboStyle": "sprites",
   "gameover": false,
   "misses": true,
-  "healthBar": false
+  "healthBar": false,
+  "menuBg": "checker"
 }
