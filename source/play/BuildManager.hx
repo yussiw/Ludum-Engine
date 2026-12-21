@@ -14,6 +14,7 @@ typedef BuildData =
 	var gameover:Bool;
 	var misses:Bool;
 	var healthBar:Bool;
+	var menuBg:Null<String>;
 }
 
 class BuildManager
@@ -83,7 +84,8 @@ class BuildManager
 			comboStyle: get(j, 'comboStyle', 'sprites'),
 			gameover: get(j, 'gameover', true),
 			misses: get(j, 'misses', true),
-			healthBar: get(j, 'healthBar', true)
+			healthBar: get(j, 'healthBar', true),
+			menuBg: get(j, 'menuBg', null)
 		};
 		states.PlayState.startPlaylist(current.songs, current.difficulty);
 		return true;
