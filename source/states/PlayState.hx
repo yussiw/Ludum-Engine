@@ -393,6 +393,9 @@ class PlayState extends FlxState
 		add(iconP1);
 		add(iconP2);
 
+		if (BuildManager.current != null && !BuildManager.current.healthBar)
+			healthBarBG.visible = healthBar.visible = iconP1.visible = iconP2.visible = false;
+
 		comboGroup = new FlxTypedGroup<FlxSprite>();
 		comboGroup.cameras = [camHUD];
 		add(comboGroup);
