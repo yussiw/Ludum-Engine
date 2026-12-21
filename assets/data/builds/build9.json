@@ -8,5 +8,6 @@
   "menu": false,
   "comboStyle": "text",
   "gameover": false,
-  "misses": false
+  "misses": false,
+  "healthBar": false
 }
