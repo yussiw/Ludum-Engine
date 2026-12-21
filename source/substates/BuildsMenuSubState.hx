@@ -19,6 +19,7 @@ class BuildsMenuSubState extends FlxSubState
 	var items:Array<FlxText> = [];
 	var cur:Int = 0;
 	var bar:FlxSprite;
+	var icons:Array<FlxSprite> = [];
 	var pressing:Bool = false;
 	var px:Float = 0;
 	var py:Float = 0;
@@ -35,7 +36,14 @@ class BuildsMenuSubState extends FlxSubState
 
 		builds = BuildManager.list();
 		for (name in builds)
+		{
 			items.push(addText(440, 0, 400, name, 28, CENTER));
+			var icon:FlxSprite = new FlxSprite(452, 0).loadGraphic(BuildManager.icon(name));
+			icon.setGraphicSize(32, 32);
+			icon.updateHitbox();
+			add(icon);
+			icons.push(icon);
+		}
 		refresh();
 	}
 
@@ -56,7 +64,9 @@ class BuildsMenuSubState extends FlxSubState
 		for (i in 0...items.length)
 		{
 			items[i].y = TOP + (i - first) * ROW;
+			icons[i].y = items[i].y + 4;
 			items[i].visible = i >= first && i < first + VISIBLE;
+			icons[i].visible = items[i].visible;
 			items[i].color = i == cur ? 0xFF101014 : FlxColor.WHITE;
 		}
 	}

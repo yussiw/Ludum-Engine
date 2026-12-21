@@ -48,6 +48,18 @@ class BuildManager
 		return v == null ? def : v;
 	}
 
+	public static function icon(name:String):String
+	{
+		try
+		{
+			var key:String = Reflect.field(Paths.parseJson('$DIR/$name.json'), 'icon');
+			if (key != null && Paths.exists(Paths.image(key)))
+				return Paths.image(key);
+		}
+		catch (e:Dynamic) {}
+		return 'flixel/images/logo/default.png';
+	}
+
 	public static function start(name:String):Bool
 	{
 		var j:Dynamic = null;
