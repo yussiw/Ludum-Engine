@@ -1,9 +1,9 @@
 {
-  "zoom": 0.9,
+  "zoom": 0.95,
   "bf": [770, 395],
   "dad": [100, 20],
   "gf": [370, 130],
   "objects": [
-    { "image": "stages/bgSketch", "x": -600, "y": -300, "scroll": 1, "scale": 2.2 }
+    { "image": "stages/bgSketch", "x": -450, "y": -350, "scroll": 1, "scale": 2.5 }
   ]
 }
