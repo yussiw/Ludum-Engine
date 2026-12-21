@@ -3,6 +3,7 @@ package states;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;
+import flixel.text.FlxText;
 #if android
 import flixel.input.android.FlxAndroidKey;
 #end
@@ -10,6 +11,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
+import macros.GitMacro;
 import play.Week;
 import substates.ModsMenuSubState;
 import substates.TransitionSubState;
@@ -29,6 +31,8 @@ class TitleState extends FlxState
 	static inline var LOGO_TOP_Y:Float = 116;
 	static inline var LOGO_BOUNCE_DISTANCE:Float = 50;
 	static inline var LOGO_BOUNCE_TIME:Float = 0.6;
+
+	static inline var LOGO_SHADOW_DELAY:Float = 0.1;
 
 	static inline var VIDEO_Y_OFFSET:Float = 0;
 
@@ -71,6 +75,13 @@ class TitleState extends FlxState
 
 		var topY:Float = LOGO_TOP_Y + VIDEO_Y_OFFSET;
 
+		// Copia preta atras do logo (adicionada antes pra ficar por baixo)
+		var logoShadow:FlxSprite = new FlxSprite().loadGraphic(Paths.image(LOGO_IMAGE));
+		logoShadow.color = FlxColor.BLACK;
+		logoShadow.screenCenter(X);
+		logoShadow.y = topY;
+		add(logoShadow);
+
 		logoBl = new FlxSprite().loadGraphic(Paths.image(LOGO_IMAGE));
 		logoBl.screenCenter(X);
 		logoBl.y = topY;
@@ -80,6 +91,19 @@ class TitleState extends FlxState
 			type: FlxTweenType.PINGPONG,
 			ease: FlxEase.sineInOut
 		});
+		FlxTween.tween(logoShadow, {y: topY + LOGO_BOUNCE_DISTANCE}, LOGO_BOUNCE_TIME, {
+			type: FlxTweenType.PINGPONG,
+			ease: FlxEase.sineInOut,
+			startDelay: LOGO_SHADOW_DELAY
+		});
+
+		var versionText:FlxText = new FlxText(8, 0, 0,
+			"Friday Night Funkin' v0.1.2\n"
+			+ 'Ludum Engine v0.1.0 (' + GitMacro.commitHash() + ')\n'
+			+ 'https://github.com/yussiw/Ludum-Engine');
+		versionText.setFormat(Paths.font('vcr'), 16, FlxColor.WHITE, LEFT, OUTLINE, FlxColor.BLACK);
+		versionText.y = FlxG.height - versionText.height - 8;
+		add(versionText);
 
 		FlxG.sound.playMusic(Paths.music(FREAKY_MUSIC), 1);
 	}
