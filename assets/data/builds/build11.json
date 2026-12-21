@@ -4,7 +4,7 @@
   "stage": "sketch",
   "gf": false,
   "hey": true,
-  "transition": false,
+  "transition": true,
   "menu": false,
   "comboStyle": "text",
   "gameover": false,
