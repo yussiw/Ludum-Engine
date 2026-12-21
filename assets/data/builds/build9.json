@@ -3,7 +3,7 @@
   "difficulty": "normal",
   "stage": "sketch",
   "gf": false,
-  "hey": true,
+  "hey": false,
   "transition": false,
   "menu": false,
   "comboStyle": "text",
