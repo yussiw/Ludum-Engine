@@ -3,11 +3,11 @@
   "difficulty": "normal",
   "stage": "sketch",
   "gf": false,
-  "hey": false,
+  "hey": true,
   "transition": false,
   "menu": false,
   "comboStyle": "text",
   "gameover": false,
-  "misses": false,
+  "misses": true,
   "healthBar": false
 }
